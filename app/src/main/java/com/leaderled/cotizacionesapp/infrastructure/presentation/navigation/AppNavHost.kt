@@ -22,6 +22,7 @@ import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.CreateQ
 import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.HomeScreen
 import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.ProductsScreen
 import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.QuotesScreen
+import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.SettingsScreen
 import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.SplashScreen
 
 
@@ -54,6 +55,7 @@ fun AppNavHost() {
             composable(Screen.CreateQuote.route) { CreateQuoteScreen(navController) }
             composable(Screen.CreateClient.route) { CreateClientScreen(navController) }
             composable(Screen.CreateProduct.route) { CreateProductScreen(navController) }
+            composable(Screen.Settings.route) { SettingsScreen(navController) }
         }
 
         if (isAiChatOpen) {

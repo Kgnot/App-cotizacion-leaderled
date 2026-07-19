@@ -24,7 +24,7 @@ class CouchbaseClientRepository(private val collection: Collection) : ClientRepo
 
     override fun findAll(): List<Client> {
         val query = QueryBuilder
-            .select(SelectResult.all(), SelectResult.expression(Meta.id)) // <-- AÑADIR Meta.id
+            .select(SelectResult.all(), SelectResult.expression(Meta.id))
             .from(DataSource.collection(collection))
             .where(Expression.property("tipo").equalTo(Expression.string(ClientDocumentMapper.documentType())))
 
@@ -33,7 +33,7 @@ class CouchbaseClientRepository(private val collection: Collection) : ClientRepo
                 val docId = row.getString("id")
                 val fields = row.getDictionary(collection.name)?.toMap()?.toMutableMap()
                 if (docId != null && fields != null) {
-                    fields["id"] = docId // <-- INYECTAR ID
+                    fields["id"] = docId // inyectamos el id
                     ClientDocumentMapper.toDomain(fields)
                 } else null
             }

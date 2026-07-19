@@ -10,34 +10,30 @@ import java.util.Calendar
 
 class CreateQuoteUseCase(
     private val quoteRepository: QuoteRepository,
-    private val resolveOrCreateProduct: ResolveOrCreateProductUseCase,
+    private val resolveOrCreateProduct: ResolveOrCreateProductUseCase
 ) {
     operator fun invoke(
         client: Client,
         items: List<QuoteItem>,
         status: QuoteStatus,
-        observations: String = "",
-        taxSettings: TaxSettings = TaxSettings(),
+        taxSettings: TaxSettings
     ): Quote {
-        // "cuando el producto no existe se debe guardar" — register each item
-        // in the product history so future quotes can suggest it.
-        items.forEach { resolveOrCreateProduct(it.description, it.brand) }
+
+        items.forEach { item ->
+            resolveOrCreateProduct(item.description, item.brand)
+        }
+
+        val count = quoteRepository.countAll()
 
         val quote = Quote(
-            number = nextQuoteNumber(),
             client = client,
             items = items,
-            observations = observations,
-            taxSettings = taxSettings,
+            number = "COT-${count + 1}",
             status = status,
+            taxSettings = taxSettings
         )
+
         quoteRepository.save(quote)
         return quote
-    }
-
-    private fun nextQuoteNumber(): String {
-        val year = Calendar.getInstance().get(Calendar.YEAR)
-        val sequence = quoteRepository.countAll() + 1
-        return "$year${sequence.toString().padStart(3, '0')}"
     }
 }

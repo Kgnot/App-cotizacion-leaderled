@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.leaderled.cotizacionesapp.domain.model.Client
-import com.leaderled.cotizacionesapp.infrastructure.presentation.LocalAppContainer
+import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.ScreenTopBar
 import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
 

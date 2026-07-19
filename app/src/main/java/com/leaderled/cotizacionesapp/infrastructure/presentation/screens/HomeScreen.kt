@@ -1,28 +1,42 @@
 package com.leaderled.cotizacionesapp.infrastructure.presentation.screens
 
-
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AppLogo
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.DashboardTopClients
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.HomeActionButton
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.HomeActionEmphasis
+import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer
 import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
-
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun HomeScreen(navController: NavHostController) {
+    val container = LocalAppContainer.current
+    val stats = remember { container.getTopClients(5) }
+
+    val locale = remember { Locale.Builder().setLanguage("es").setRegion("CO").build() }
+    val currencyFormat = remember { NumberFormat.getCurrencyInstance(locale) }
+
     Surface(modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -61,6 +75,20 @@ fun HomeScreen(navController: NavHostController) {
                     onClick = { navController.navigate(Screen.Products.route) },
                     modifier = Modifier.weight(1f),
                 )
+            }
+
+            Spacer(Modifier.height(28.dp))
+
+            // Componente extraído
+            DashboardTopClients(stats = stats, currencyFormat = currencyFormat)
+
+            Spacer(Modifier.weight(1f))
+
+            OutlinedButton(
+                onClick = { navController.navigate(Screen.Settings.route) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Configuración de Plantillas PDF")
             }
         }
     }

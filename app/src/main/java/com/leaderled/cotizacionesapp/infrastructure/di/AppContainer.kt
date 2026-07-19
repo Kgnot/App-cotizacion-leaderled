@@ -1,14 +1,17 @@
-package com.leaderled.cotizacionesapp.infrastructure.presentation
+package com.leaderled.cotizacionesapp.infrastructure.di
 
 import android.app.Activity
 import com.leaderled.cotizacionesapp.application.usecase.CreateClientUseCase
 import com.leaderled.cotizacionesapp.application.usecase.CreateQuoteUseCase
 import com.leaderled.cotizacionesapp.application.usecase.GenerateQuotePdfUseCase
+import com.leaderled.cotizacionesapp.application.usecase.GetTopClientsUseCase
 import com.leaderled.cotizacionesapp.application.usecase.ListClientsUseCase
+import com.leaderled.cotizacionesapp.application.usecase.ListProductsUseCase
 import com.leaderled.cotizacionesapp.application.usecase.ResolveOrCreateClientUseCase
 import com.leaderled.cotizacionesapp.application.usecase.ResolveOrCreateProductUseCase
 import com.leaderled.cotizacionesapp.application.usecase.SearchClientsUseCase
 import com.leaderled.cotizacionesapp.application.usecase.SearchProductsUseCase
+import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.infrastructure.pdf.CanvasQuotePdfGenerator
 import com.leaderled.cotizacionesapp.infrastructure.persitence.CouchbaseClientRepository
 import com.leaderled.cotizacionesapp.infrastructure.persitence.CouchbaseDatabaseProvider
@@ -20,14 +23,20 @@ class AppContainer(private val activity: Activity) {
         CouchbaseDatabaseProvider.initialize(activity.applicationContext)
     }
 
+    // config
+    val appSettings = AppSettings(activity.applicationContext)
+    private val pdfGenerator = CanvasQuotePdfGenerator(activity, appSettings)
+
+
     private val collection = CouchbaseDatabaseProvider.defaultCollection()
 
     private val clientRepository = CouchbaseClientRepository(collection)
     private val productRepository = CouchbaseProductRepository(collection)
     private val quoteRepository = CouchbaseQuoteRepository(collection)
-    private val pdfGenerator = CanvasQuotePdfGenerator(activity)
 
-    private val resolveOrCreateProduct = ResolveOrCreateProductUseCase(productRepository)
+
+    val resolveOrCreateProduct = ResolveOrCreateProductUseCase(productRepository)
+
 
     val createClient = CreateClientUseCase(clientRepository)
     val resolveOrCreateClient = ResolveOrCreateClientUseCase(clientRepository)
@@ -35,8 +44,14 @@ class AppContainer(private val activity: Activity) {
     val searchClients = SearchClientsUseCase(clientRepository)
 
     val searchProducts = SearchProductsUseCase(productRepository)
+    val listProducts = ListProductsUseCase(productRepository)
+
 
     val createQuote = CreateQuoteUseCase(quoteRepository, resolveOrCreateProduct)
     val generateQuotePdf = GenerateQuotePdfUseCase(pdfGenerator)
-    val listQuotes: () -> List<com.leaderled.cotizacionesapp.domain.model.Quote> = { quoteRepository.findAll() }
+    val listQuotes: () -> List<Quote> = { quoteRepository.findAll() }
+
+    val getTopClients = GetTopClientsUseCase(quoteRepository)
+
+
 }

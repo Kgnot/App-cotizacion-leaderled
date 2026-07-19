@@ -1,7 +1,6 @@
 package com.leaderled.cotizacionesapp.infrastructure.presentation.screens
 
 import android.util.Log
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -24,9 +24,10 @@ import com.leaderled.cotizacionesapp.domain.model.Product
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
-import com.leaderled.cotizacionesapp.infrastructure.presentation.LocalAppContainer
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AddedItemsList
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AutocompleteTextField
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.SectionCard // <- Importado desde components
+import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer // <- Importado desde core
 import com.leaderled.cotizacionesapp.infrastructure.presentation.ui.PdfIntentLauncher
 import java.io.File
 import java.text.NumberFormat
@@ -72,10 +73,14 @@ fun CreateQuoteScreen(navController: NavHostController) {
 
     // Calculations
     val subtotal = items.sumOf { it.lineTotal }
-    val discountAmt = if (discountApplies) subtotal * ((discountValue.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
+    val discountAmt =
+        if (discountApplies) subtotal * ((discountValue.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
     val baseForTaxes = subtotal - discountAmt
-    val ivaAmt = if (ivaApplies) baseForTaxes * ((ivaPercentage.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
-    val withholdingAmt = if (withholdingApplies) baseForTaxes * ((withholdingPercentage.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
+    val ivaAmt =
+        if (ivaApplies) baseForTaxes * ((ivaPercentage.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
+    val withholdingAmt =
+        if (withholdingApplies) baseForTaxes * ((withholdingPercentage.toDoubleOrNull()
+            ?: 0.0) / 100.0) else 0.0
     val grandTotal = baseForTaxes + ivaAmt - withholdingAmt
 
     fun submitQuote(status: QuoteStatus) {
@@ -93,6 +98,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
         try {
             val client = container.resolveOrCreateClient(clientName, clientNit, clientAddress)
 
+            // 1. Creamos el objeto TaxSettings con los datos de la UI
             val taxSettings = TaxSettings(
                 discountApplies = discountApplies,
                 discountValue = discountValue.toDoubleOrNull() ?: 0.0,
@@ -102,7 +108,13 @@ fun CreateQuoteScreen(navController: NavHostController) {
                 withholdingPercentage = withholdingPercentage.toDoubleOrNull() ?: 2.5
             )
 
-            val quote = container.createQuote(client, items.toList(), status, taxSettings)
+            // 2. Pasamos el parámetro taxSettings a la llamada
+            val quote = container.createQuote(
+                client = client,
+                items = items.toList(),
+                status = status,
+                taxSettings = taxSettings
+            )
 
             if (status == QuoteStatus.DRAFT) {
                 isSaving = false
@@ -139,30 +151,63 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                             Text("Subtotal:", style = MaterialTheme.typography.bodyMedium)
-                            Text(currencyFormat.format(subtotal), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                currencyFormat.format(subtotal),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                         if (discountApplies) {
                             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                Text("Descuento (${discountValue}%):", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                                Text("- ${currencyFormat.format(discountAmt)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    "Descuento (${discountValue}%):",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    "- ${currencyFormat.format(discountAmt)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
                             }
                         }
                         if (ivaApplies) {
                             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                Text("IVA (${ivaPercentage}%):", style = MaterialTheme.typography.bodyMedium)
-                                Text(currencyFormat.format(ivaAmt), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "IVA (${ivaPercentage}%):",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    currencyFormat.format(ivaAmt),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
                         }
                         if (withholdingApplies) {
                             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                Text("Rte Fuente (${withholdingPercentage}%):", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                                Text("- ${currencyFormat.format(withholdingAmt)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    "Rte Fuente (${withholdingPercentage}%):",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    "- ${currencyFormat.format(withholdingAmt)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
                             }
                         }
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                            Text("Total:", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                            Text(currencyFormat.format(grandTotal), style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text(
+                                "Total:",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                currencyFormat.format(grandTotal),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -184,10 +229,19 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(
-                                onClick = { PdfIntentLauncher.preview(context, generatedPdfFile!!) },
+                                onClick = {
+                                    PdfIntentLauncher.preview(
+                                        context,
+                                        generatedPdfFile!!
+                                    )
+                                },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Default.Visibility,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Text("Ver PDF")
                             }
@@ -195,19 +249,30 @@ fun CreateQuoteScreen(navController: NavHostController) {
                                 onClick = { PdfIntentLauncher.share(context, generatedPdfFile!!) },
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Default.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Text("Compartir")
                             }
                         }
-                        TextButton(onClick = { navController.popBackStack() }, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(
+                            onClick = { navController.popBackStack() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text("Volver a cotizaciones")
                         }
                     }
 
                     errorMessage?.let {
                         Spacer(Modifier.height(6.dp))
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }
@@ -226,7 +291,8 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     value = clientName,
                     onValueChange = { text ->
                         clientName = text
-                        clientSuggestions = if (text.length >= 2) container.searchClients(text) else emptyList()
+                        clientSuggestions =
+                            if (text.length >= 2) container.searchClients(text) else emptyList()
                     },
                     suggestions = clientSuggestions,
                     suggestionLabel = { it.name },
@@ -263,10 +329,11 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     value = itemDescription,
                     onValueChange = { text ->
                         itemDescription = text
-                        productSuggestions = if (text.length >= 2) container.searchProducts(text) else emptyList()
+                        productSuggestions =
+                            if (text.length >= 2) container.searchProducts(text) else emptyList()
                     },
                     suggestions = productSuggestions,
-                    suggestionLabel = { "${it.description} ${if(it.brand.isNotBlank()) "- ${it.brand}" else ""}" },
+                    suggestionLabel = { "${it.description} ${if (it.brand.isNotBlank()) "- ${it.brand}" else ""}" },
                     onSuggestionSelected = { selected ->
                         itemDescription = selected.description
                         itemBrand = selected.brand
@@ -309,7 +376,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
                         if (itemDescription.isNotBlank() && price > 0) {
                             items.add(QuoteItem(itemDescription, itemBrand, quantity, price))
 
-                            // Auto-guardar producto para futuras búsquedas
+                            // Auto-guardar producto para futuras búsquedas TODO cambiar
                             container.resolveOrCreateProduct(itemDescription, itemBrand)
 
                             itemDescription = ""
@@ -327,7 +394,10 @@ fun CreateQuoteScreen(navController: NavHostController) {
             // NUEVA SECCIÓN: Impuestos y Descuentos
             SectionCard(title = "Impuestos y Descuentos") {
                 // Descuento
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text("Descuento", modifier = Modifier.weight(1f))
                     Switch(checked = discountApplies, onCheckedChange = { discountApplies = it })
                 }
@@ -345,7 +415,10 @@ fun CreateQuoteScreen(navController: NavHostController) {
                 }
 
                 // IVA
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text("IVA", modifier = Modifier.weight(1f))
                     Switch(checked = ivaApplies, onCheckedChange = { ivaApplies = it })
                 }
@@ -363,9 +436,14 @@ fun CreateQuoteScreen(navController: NavHostController) {
                 }
 
                 // Retención en la fuente
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text("Rte Fuente", modifier = Modifier.weight(1f))
-                    Switch(checked = withholdingApplies, onCheckedChange = { withholdingApplies = it })
+                    Switch(
+                        checked = withholdingApplies,
+                        onCheckedChange = { withholdingApplies = it })
                 }
                 if (withholdingApplies) {
                     OutlinedTextField(
@@ -387,22 +465,6 @@ fun CreateQuoteScreen(navController: NavHostController) {
             }
 
             Spacer(Modifier.height(80.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(12.dp))
-            content()
         }
     }
 }

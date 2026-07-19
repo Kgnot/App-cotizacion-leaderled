@@ -18,7 +18,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavHostController
 import com.leaderled.cotizacionesapp.domain.model.Quote
-import com.leaderled.cotizacionesapp.infrastructure.presentation.LocalAppContainer
+import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteCard
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteFilter
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteFilterButton

@@ -1,0 +1,15 @@
+package com.leaderled.cotizacionesapp.domain.model
+
+import java.util.UUID
+
+// esta es la cotizacion
+data class Quote(
+    val id: String = "quote_${UUID.randomUUID()}",
+    val number: String,
+    val issuedAt: Long = System.currentTimeMillis(),
+    val client: Client,
+    val items: List<QuoteItem>,
+    val observations: String = "",
+    val taxSettings: TaxSettings = TaxSettings(),
+    val status: QuoteStatus = QuoteStatus.FINAL,
+)

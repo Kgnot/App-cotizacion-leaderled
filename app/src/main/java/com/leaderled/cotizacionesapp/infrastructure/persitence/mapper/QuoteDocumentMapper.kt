@@ -1,0 +1,108 @@
+package com.leaderled.cotizacionesapp.infrastructure.persitence.mapper
+
+import com.couchbase.lite.MutableArray
+import com.couchbase.lite.MutableDictionary
+import com.couchbase.lite.MutableDocument
+import com.leaderled.cotizacionesapp.domain.model.Client
+import com.leaderled.cotizacionesapp.domain.model.Quote
+import com.leaderled.cotizacionesapp.domain.model.QuoteItem
+import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
+import com.leaderled.cotizacionesapp.domain.model.TaxSettings
+
+object QuoteDocumentMapper {
+    private const val DOC_TYPE = "cotizacion"
+
+    fun toDocument(quote: Quote): MutableDocument {
+        return MutableDocument(quote.id).apply {
+            setString("tipo", DOC_TYPE)
+            setString("numero", quote.number)
+            setLong("fecha", quote.issuedAt)
+            setString("observaciones", quote.observations)
+            setString("estado", quote.status.name)
+
+            // Cliente como MutableDictionary
+            val clientDict = MutableDictionary()
+            clientDict.setString("id", quote.client.id)
+            clientDict.setString("nombre", quote.client.name)
+            clientDict.setString("atencion", quote.client.contactPerson)
+            clientDict.setString("email", quote.client.email)
+            clientDict.setString("nit", quote.client.taxId)
+            clientDict.setString("telefono", quote.client.phone)
+            clientDict.setString("direccion", quote.client.address)
+            clientDict.setString("ciudad", quote.client.city)
+            setDictionary("cliente", clientDict)
+
+            // Items como MutableArray
+            val itemsArray = MutableArray()
+            quote.items.forEach { item ->
+                val itemDict = MutableDictionary()
+                itemDict.setString("descripcion", item.description)
+                itemDict.setString("marca", item.brand)
+                itemDict.setInt("cantidad", item.quantity)
+                itemDict.setDouble("valorUnitario", item.unitPrice)
+                itemsArray.addDictionary(itemDict)
+            }
+            setArray("items", itemsArray)
+
+            // TaxSettings
+            setBoolean("aplicaDescuento", quote.taxSettings.discountApplies)
+            setDouble("valorDescuento", quote.taxSettings.discountValue)
+            setBoolean("aplicaIva", quote.taxSettings.ivaApplies)
+            setDouble("porcentajeIva", quote.taxSettings.ivaPercentage)
+            setBoolean("aplicaRteFte", quote.taxSettings.withholdingApplies)
+            setDouble("porcentajeRteFte", quote.taxSettings.withholdingPercentage)
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun toDomain(fields: Map<String, Any?>): Quote? {
+        val id = fields["id"] as? String ?: return null
+        val clientMap = fields["cliente"] as? Map<String, Any?> ?: return null
+
+        val client = Client(
+            id = clientMap["id"] as? String ?: "",
+            name = clientMap["nombre"] as? String ?: "",
+            contactPerson = clientMap["atencion"] as? String ?: "",
+            email = clientMap["email"] as? String ?: "",
+            taxId = clientMap["nit"] as? String ?: "",
+            phone = clientMap["telefono"] as? String ?: "",
+            address = clientMap["direccion"] as? String ?: "",
+            city = clientMap["ciudad"] as? String ?: "",
+        )
+
+        val itemsList = (fields["items"] as? List<Map<String, Any?>>).orEmpty().map { itemMap ->
+            QuoteItem(
+                description = itemMap["descripcion"] as? String ?: "",
+                brand = itemMap["marca"] as? String ?: "",
+                quantity = (itemMap["cantidad"] as? Number)?.toInt() ?: 0,
+                unitPrice = (itemMap["valorUnitario"] as? Number)?.toDouble() ?: 0.0,
+            )
+        }
+
+        val taxSettings = TaxSettings(
+            discountApplies = fields["aplicaDescuento"] as? Boolean ?: false,
+            discountValue = (fields["valorDescuento"] as? Number)?.toDouble() ?: 0.0,
+            ivaApplies = fields["aplicaIva"] as? Boolean ?: true,
+            ivaPercentage = (fields["porcentajeIva"] as? Number)?.toDouble() ?: 19.0,
+            withholdingApplies = fields["aplicaRteFte"] as? Boolean ?: false,
+            withholdingPercentage = (fields["porcentajeRteFte"] as? Number)?.toDouble() ?: 2.5,
+        )
+
+        val status = when (fields["estado"] as? String) {
+            "DRAFT" -> QuoteStatus.DRAFT
+            else -> QuoteStatus.FINAL
+        }
+
+        return Quote(
+            id = id,
+            number = fields["numero"] as? String ?: "",
+            issuedAt = (fields["fecha"] as? Number)?.toLong() ?: 0L,
+            client = client,
+            items = itemsList,
+            observations = fields["observaciones"] as? String ?: "",
+            taxSettings = taxSettings,
+        )
+    }
+
+    fun documentType(): String = DOC_TYPE
+}

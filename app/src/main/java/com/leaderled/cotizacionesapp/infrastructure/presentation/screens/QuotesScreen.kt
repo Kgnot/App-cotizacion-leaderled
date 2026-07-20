@@ -50,15 +50,19 @@ fun QuotesScreen(
             title = { Text("Actualizar Estado") },
             text = { Text("¿Qué deseas hacer con la cotización N° ${viewModel.selectedQuote!!.number}?") },
             confirmButton = {
-                TextButton(onClick = { viewModel.changeQuoteStatus(QuoteStatus.APPROVED) }) {
+                TextButton(
+                    onClick = { viewModel.changeStatus(QuoteStatus.APPROVED) }
+                ) {
                     Text("Aprobar", color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.changeQuoteStatus(QuoteStatus.CANCELLED) }) {
+                TextButton(
+                    onClick = { viewModel.changeStatus(QuoteStatus.CANCELLED) }
+                ) {
                     Text("Cancelar", color = MaterialTheme.colorScheme.error)
                 }
-            },
+            }
         )
     }
 

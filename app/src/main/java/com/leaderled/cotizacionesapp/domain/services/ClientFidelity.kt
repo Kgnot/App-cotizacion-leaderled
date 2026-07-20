@@ -1,4 +1,6 @@
-package com.leaderled.cotizacionesapp.domain.model
+package com.leaderled.cotizacionesapp.domain.services
+
+import com.leaderled.cotizacionesapp.domain.model.Client
 
 enum class FidelityTier(val label: String) {
     NEW("Nuevo"),

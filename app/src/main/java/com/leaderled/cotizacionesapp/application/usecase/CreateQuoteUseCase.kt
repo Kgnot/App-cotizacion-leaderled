@@ -8,12 +8,10 @@ import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
 import com.leaderled.cotizacionesapp.application.services.toSearchableText
 import com.leaderled.cotizacionesapp.domain.model.Client
 import com.leaderled.cotizacionesapp.domain.model.Quote
-import com.leaderled.cotizacionesapp.domain.model.QuoteCalculator
+import com.leaderled.cotizacionesapp.domain.services.QuoteCalculator
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
-import com.leaderled.cotizacionesapp.domain.model.QuoteTotals
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
-import kotlinx.coroutines.DelicateCoroutinesApi
 import javax.inject.Inject
 
 class CreateQuoteUseCase @Inject constructor(

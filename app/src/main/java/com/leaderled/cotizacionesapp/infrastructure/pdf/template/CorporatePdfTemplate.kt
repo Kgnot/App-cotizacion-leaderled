@@ -7,12 +7,13 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
+import android.util.Log
 import androidx.core.graphics.toColorInt
 import androidx.core.graphics.withTranslation
 import com.leaderled.cotizacionesapp.R
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
-import com.leaderled.cotizacionesapp.domain.model.QuoteTotals
+import com.leaderled.cotizacionesapp.domain.services.QuoteTotals
 import com.leaderled.cotizacionesapp.infrastructure.pdf.CompanyConfig
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -127,17 +128,33 @@ class CorporatePdfTemplate(
             client.city.takeIf { it.isNotBlank() }?.let { "CIUDAD" to it },
         )
 
+        Log.d("CorporatePdfTemplate", "Client rows: $rows")
+        Log.d("CorporatePdfTemplate", "Client info: $client")
+        if (rows.isEmpty()) return y
+
         val boxTop = y
         val boxHeight = rowHeight * rows.size
+        val valueMaxWidth = contentRight - (margin + labelColWidth) - 12f
+
         canvas.drawRect(margin, boxTop, contentRight, boxTop + boxHeight, borderPaint)
         canvas.drawLine(margin + labelColWidth, boxTop, margin + labelColWidth, boxTop + boxHeight, borderPaint)
 
         rows.forEachIndexed { index, (label, value) ->
             val rowTop = boxTop + rowHeight * index
+            // Línea horizontal separadora entre filas
             if (index > 0) canvas.drawLine(margin, rowTop, contentRight, rowTop, rowLinePaint)
             val textY = rowTop + rowHeight - 5f
+            // Dibujamos la etiqueta (Ej: NIT)
             canvas.drawText(label, margin + 6f, textY, labelPaint)
-            canvas.drawText(value, margin + labelColWidth + 6f, textY, bodyPaint)
+            val truncatedValue = TextUtils.ellipsize(
+                value,
+                TextPaint(bodyPaint),
+                valueMaxWidth,
+                TextUtils.TruncateAt.END
+            ).toString()
+
+            // Dibujamos el valor truncado
+            canvas.drawText(truncatedValue, margin + labelColWidth + 6f, textY, bodyPaint)
         }
 
         return boxTop + boxHeight

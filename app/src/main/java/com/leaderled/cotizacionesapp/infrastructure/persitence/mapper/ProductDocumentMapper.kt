@@ -1,7 +1,9 @@
 package com.leaderled.cotizacionesapp.infrastructure.persitence.mapper
 
 import com.couchbase.lite.MutableArray
+import com.couchbase.lite.MutableDictionary
 import com.couchbase.lite.MutableDocument
+import com.leaderled.cotizacionesapp.domain.model.PriceHistory
 import com.leaderled.cotizacionesapp.domain.model.Product
 
 object ProductDocumentMapper {
@@ -22,10 +24,26 @@ object ProductDocumentMapper {
             val embeddingArray = MutableArray()
             product.embedding.forEach { embeddingArray.addDouble(it) }
             setArray("embedding", embeddingArray)
+            // price history
+            val historyArray = MutableArray()
+            product.priceHistory.forEach { history ->
+                val dict = MutableDictionary()
+                dict.setLong("fecha", history.timestamp)
+                dict.setDouble("precio", history.price)
+                historyArray.addDictionary(dict)
+            }
+            setArray("historialPrecios", historyArray)
         }
 
     fun toDomain(fields: Map<String, Any?>): Product? {
         val id = fields["id"] as? String ?: return null
+
+        val historyList = (fields["historialPrecios"] as? List<*>)?.mapNotNull {
+            PriceHistory(
+                timestamp = (it as? Map<*, *>)?.get("fecha") as? Long ?: return@mapNotNull null,
+                price = (it as? Map<*, *>)?.get("precio") as? Double ?: return@mapNotNull null
+            )
+        } ?: emptyList()
 
         // Leer el array de Couchbase y convertirlo a List<Double> de forma segura
         val embeddingList = (fields["embedding"] as? List<Any?>)?.mapNotNull {
@@ -42,7 +60,8 @@ object ProductDocumentMapper {
             timesQuoted = (fields["vecesCotizado"] as? Number)?.toInt() ?: 0,
             averagePrice = (fields["precioMedio"] as? Number)?.toDouble() ?: 0.0,
 
-            embedding = embeddingList
+            embedding = embeddingList,
+            priceHistory = historyList
         )
     }
 

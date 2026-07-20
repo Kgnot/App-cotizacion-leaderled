@@ -7,6 +7,7 @@ import com.couchbase.lite.Expression
 import com.couchbase.lite.Function
 import com.couchbase.lite.Meta
 import com.couchbase.lite.MutableArray
+import com.couchbase.lite.MutableDictionary
 import com.couchbase.lite.QueryBuilder
 import com.couchbase.lite.SelectResult
 import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
@@ -123,7 +124,12 @@ class CouchbaseProductRepository @Inject constructor(
             } else {
                 ((currentAverage * currentTimes) + quotedPrice) / newTimes
             }
-
+            val historyArray = document.getArray("historialPrecios")?.toMutable() ?: MutableArray()
+            val newEntry = MutableDictionary()
+            newEntry.setLong("fecha", System.currentTimeMillis())
+            newEntry.setDouble("precio", quotedPrice)
+            historyArray.addDictionary(newEntry)
+            document.setArray("historialPrecios", historyArray)
             //
             document.setInt("vecesCotizado", newTimes)
             document.setDouble("precioMedio", newAverage)

@@ -12,7 +12,7 @@ import androidx.core.graphics.withTranslation
 import com.leaderled.cotizacionesapp.R
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
-import com.leaderled.cotizacionesapp.domain.model.QuoteTotals
+import com.leaderled.cotizacionesapp.domain.services.QuoteTotals
 import com.leaderled.cotizacionesapp.infrastructure.pdf.CompanyConfig
 import java.text.NumberFormat
 import java.text.SimpleDateFormat

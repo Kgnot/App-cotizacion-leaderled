@@ -5,11 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.leaderled.cotizacionesapp.application.events.config.EventBus
-import com.leaderled.cotizacionesapp.application.events.payloads.QuoteStatusChangedEvent
+import com.leaderled.cotizacionesapp.application.usecase.ChangeQuoteStatusUseCase
 import com.leaderled.cotizacionesapp.application.usecase.DeleteQuoteUseCase
 import com.leaderled.cotizacionesapp.application.usecase.GenerateQuotePdfUseCase
-import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
+import com.leaderled.cotizacionesapp.application.usecase.GetAllQuotesUseCase
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteFilter
@@ -21,10 +20,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class QuotesViewModel @Inject constructor(
-    private val quoteRepository: QuoteRepository,
-    private val deleteQuote: DeleteQuoteUseCase,
+    private val getAllQuotes: GetAllQuotesUseCase,
+    private val deleteQuoteUseCase: DeleteQuoteUseCase,
     private val generateQuotePdf: GenerateQuotePdfUseCase,
-    private val eventBus: EventBus // esto toca mirar si lo quitamos o no
+    private val changeQuoteStatus: ChangeQuoteStatusUseCase
 ) : ViewModel() {
 
     var allQuotes by mutableStateOf<List<Quote>>(emptyList())
@@ -49,7 +48,7 @@ class QuotesViewModel @Inject constructor(
     }
 
     fun refresh() {
-        allQuotes = quoteRepository.findAll()
+        allQuotes = getAllQuotes()
     }
 
     fun onFilterChange(filter: QuoteFilter) {
@@ -61,7 +60,7 @@ class QuotesViewModel @Inject constructor(
     }
 
     fun deleteQuote(id: String) {
-        deleteQuote.invoke(id)
+        deleteQuoteUseCase.invoke(id)
         refresh()
     }
 
@@ -75,28 +74,12 @@ class QuotesViewModel @Inject constructor(
         selectedQuote = null
     }
 
-
-    fun changeQuoteStatus(newStatus: QuoteStatus) {
+    fun changeStatus(newStatus: QuoteStatus) {
         val currentQuote = selectedQuote ?: return
         viewModelScope.launch {
-            // 1. Actualizar en la BD
-            val updatedQuote = currentQuote.copy(status = newStatus)
-            quoteRepository.save(updatedQuote)
-
-            // 2. Disparar el evento para que el Handler actualice las stats del cliente
-            val event = QuoteStatusChangedEvent(
-                quoteId = updatedQuote.id,
-                clientId = updatedQuote.client.id,
-                newStatus = newStatus
-            )
-            eventBus.publish(event)
-
-            // 3. Mostrar SnackBar global
-            val msg =
-                if (newStatus == QuoteStatus.APPROVED) "Cotización aprobada" else "Cotización cancelada"
+            changeQuoteStatus(currentQuote, newStatus)
+            val msg = if (newStatus == QuoteStatus.APPROVED) "Cotización aprobada" else "Cotización cancelada"
             SnackbarController.sendMessage(msg)
-
-            // 4. Cerrar modal y refrescar lista
             dismissDialog()
             refresh()
         }

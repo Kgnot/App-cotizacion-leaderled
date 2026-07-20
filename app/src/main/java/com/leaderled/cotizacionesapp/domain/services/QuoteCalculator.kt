@@ -1,4 +1,8 @@
-package com.leaderled.cotizacionesapp.domain.model
+package com.leaderled.cotizacionesapp.domain.services
+
+import com.leaderled.cotizacionesapp.domain.model.Quote
+import com.leaderled.cotizacionesapp.domain.model.QuoteItem
+import com.leaderled.cotizacionesapp.domain.model.TaxSettings
 
 data class QuoteTotals(
     val subtotal: Double,

@@ -20,6 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.leaderled.cotizacionesapp.infrastructure.di.view_model.CreateProductViewModel
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.products.ProductPriceHistoryChart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +53,7 @@ fun CreateProductScreen(
             Modifier.padding(padding).padding(16.dp).fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // 1. Imagen del Producto
             Text("Imagen del Producto", style = MaterialTheme.typography.titleSmall)
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -79,13 +81,29 @@ fun CreateProductScreen(
 
             Spacer(Modifier.height(8.dp))
 
+            // 2. Datos del Producto
             OutlinedTextField(value = viewModel.description, onValueChange = { viewModel.description = it }, label = { Text("Descripción *") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
             OutlinedTextField(value = viewModel.brand, onValueChange = { viewModel.brand = it }, label = { Text("Marca") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
             viewModel.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
+            // AQUÍ INTEGRAMOS LA GRÁFICA (Solo si está editando y tiene historial)
+            if (viewModel.isEditing && viewModel.priceHistory.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
+
+                // Llamamos a la gráfica que dibuja el Canvas
+                ProductPriceHistoryChart(history = viewModel.priceHistory)
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+            }
+
             Spacer(Modifier.weight(1f))
 
+            // 4. Botón de Guardar
             Button(
                 onClick = { if (viewModel.save()) navController.popBackStack() },
                 modifier = Modifier.fillMaxWidth()

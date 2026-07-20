@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
+import com.leaderled.cotizacionesapp.domain.model.PriceHistory
 import com.leaderled.cotizacionesapp.domain.model.Product
 import com.leaderled.cotizacionesapp.infrastructure.storage.LocalImageStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,9 +21,13 @@ class CreateProductViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val productId: String? = savedStateHandle["productId"]
+
     val isEditing: Boolean = productId != null
 
     private val existingProduct: Product? = productId?.let { productRepository.findById(it) }
+
+    var priceHistory by mutableStateOf<List<PriceHistory>>(existingProduct?.priceHistory ?: emptyList())
+        private set
 
     val currentId: String = existingProduct?.id ?: "prod_${UUID.randomUUID()}"
 
@@ -55,7 +60,10 @@ class CreateProductViewModel @Inject constructor(
             description = description,
             brand = brand,
             photoUrl = photoUrl,
-            embedding = existingProduct?.embedding ?: emptyList()
+            embedding = existingProduct?.embedding ?: emptyList(),
+            timesQuoted = existingProduct?.timesQuoted ?: 0,
+            averagePrice = existingProduct?.averagePrice ?: 0.0,
+            priceHistory = existingProduct?.priceHistory ?: emptyList()
         )
         productRepository.save(product)
         return true

@@ -1,20 +1,21 @@
 package com.leaderled.cotizacionesapp.infrastructure.presentation.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.leaderled.cotizacionesapp.domain.model.PopularityTier
-import com.leaderled.cotizacionesapp.domain.model.popularity
+import com.leaderled.cotizacionesapp.domain.services.PopularityTier
+import com.leaderled.cotizacionesapp.domain.services.popularity
 import com.leaderled.cotizacionesapp.infrastructure.di.view_model.ProductsViewModel
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.ScreenTopBar
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.products.BentoProductCard
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.products.ProductCard
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.products.ProductSearchField
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.products.ProductsSummaryChip
 import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
@@ -38,37 +39,43 @@ fun ProductsScreen(
             )
         }
     ) { padding ->
-        Column(Modifier.padding(padding).padding(16.dp).fillMaxSize()) {
+        Column(Modifier.padding(padding).fillMaxSize()) {
 
-            val destacados = viewModel.filteredProducts.count {
-                val tier = it.popularity().tier
-                tier == PopularityTier.HIGHLY || tier == PopularityTier.STAR
+            // Header con buscador y chips
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                val destacados = viewModel.filteredProducts.count {
+                    val tier = it.popularity().tier
+                    tier == PopularityTier.HIGHLY || tier == PopularityTier.STAR
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ProductsSummaryChip(label = "Productos", value = "${viewModel.filteredProducts.size}", modifier = Modifier.weight(1f))
+                    ProductsSummaryChip(label = "Destacados", value = "$destacados", modifier = Modifier.weight(1f))
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                ProductSearchField(
+                    query = viewModel.searchQuery,
+                    onQueryChange = viewModel::onSearchQueryChange,
+                )
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProductsSummaryChip(label = "Productos", value = "${viewModel.filteredProducts.size}", modifier = Modifier.weight(1f))
-                ProductsSummaryChip(label = "Destacados", value = "$destacados", modifier = Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            ProductSearchField(
-                query = viewModel.searchQuery,
-                onQueryChange = viewModel::onSearchQueryChange,
-            )
-            Spacer(Modifier.height(12.dp))
-
+            // Grid de productos
             if (viewModel.filteredProducts.isEmpty()) {
-                Text("Aún no hay productos registrados.", style = MaterialTheme.typography.bodyMedium)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Aún no hay productos registrados.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             } else {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(2),
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalItemSpacing = 12.dp,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp), // Padding para el navbar flotante
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(viewModel.filteredProducts, key = { it.id }) { product ->
-                        BentoProductCard(
+                        ProductCard(
                             product = product,
                             currencyFormat = currencyFormat,
                             onEdit = { navController.navigate(Screen.CreateProduct.createRoute(product.id)) },

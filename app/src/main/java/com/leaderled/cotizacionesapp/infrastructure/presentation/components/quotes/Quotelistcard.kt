@@ -136,8 +136,6 @@ fun QuoteListCard(
                 )
             }
 
-            // Acciones rápidas visibles: son las que más se usan. Editar/Eliminar
-            // se movieron al menú overflow de arriba por ser menos frecuentes.
             if (quote.status != QuoteStatus.CANCELLED) {
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider()

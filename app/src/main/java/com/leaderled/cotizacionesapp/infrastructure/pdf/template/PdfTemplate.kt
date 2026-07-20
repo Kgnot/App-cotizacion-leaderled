@@ -3,7 +3,7 @@ package com.leaderled.cotizacionesapp.infrastructure.pdf.template
 import android.graphics.Canvas
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
-import com.leaderled.cotizacionesapp.domain.model.QuoteTotals
+import com.leaderled.cotizacionesapp.domain.services.QuoteTotals
 
 interface PdfTemplate {
     fun drawHeader(canvas: Canvas, quote: Quote, y: Float): Float

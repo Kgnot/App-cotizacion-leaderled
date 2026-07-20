@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.leaderled.cotizacionesapp.domain.model.FidelityTier
+import com.leaderled.cotizacionesapp.domain.services.FidelityTier
 
 @Composable
 fun fidelityColor(tier: FidelityTier): Color = when (tier) {

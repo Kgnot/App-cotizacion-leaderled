@@ -10,5 +10,6 @@ data class Product(
     val embedding: List<Double> = emptyList(),
     // stats
     val timesQuoted: Int = 0,
-    val averagePrice: Double = 0.0
+    val averagePrice: Double = 0.0,
+    val priceHistory: List<PriceHistory> = emptyList()
 )

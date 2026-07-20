@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.pdf.PdfDocument
 import com.leaderled.cotizacionesapp.application.port.out.PdfGenerator
 import com.leaderled.cotizacionesapp.domain.model.Quote
-import com.leaderled.cotizacionesapp.domain.model.QuoteCalculator
+import com.leaderled.cotizacionesapp.domain.services.QuoteCalculator
 import com.leaderled.cotizacionesapp.infrastructure.di.AppSettings
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.CorporatePdfTemplate
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.MinimalistPdfTemplate
@@ -25,10 +25,6 @@ class CanvasQuotePdfGenerator @Inject constructor(
     private val pageWidth = 612
     private val pageHeight = 792
 
-    // se puede cambiar esto a MinimalistPdfTemplate(context, pageWidth.toFloat(), pageHeight.toFloat())
-    // para usar la nueva plantilla
-    private val template: PdfTemplate =
-        MinimalistPdfTemplate(context, pageWidth.toFloat(), pageHeight.toFloat())
 
     override fun generate(quote: Quote, onReady: (File) -> Unit) {
         val document = PdfDocument()

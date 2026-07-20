@@ -3,10 +3,15 @@ package com.leaderled.cotizacionesapp.infrastructure.storage
 import android.content.Context
 import android.net.Uri
 import com.leaderled.cotizacionesapp.application.port.out.ImagePort
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
+import javax.inject.Inject
 
-class LocalImageStorage(private val context: Context) : ImagePort {
+class LocalImageStorage @Inject constructor(
+    @ApplicationContext
+    private val context: Context
+) : ImagePort {
 
     // Directorio privado de la app para guardar imágenes
     private val imageDir = File(context.filesDir, "images").apply { mkdirs() }

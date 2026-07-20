@@ -4,15 +4,17 @@ import com.leaderled.cotizacionesapp.application.port.`in`.PendingVectorReposito
 import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
 import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
 import com.leaderled.cotizacionesapp.domain.model.Product
+import com.leaderled.cotizacionesapp.infrastructure.di.shared.AppScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class ResolveOrCreateProductUseCase(
+class ResolveOrCreateProductUseCase @Inject constructor(
     private val repository: ProductRepository,
     private val embeddingProvider: EmbeddingProvider,
     private val pendingVectorRepository: PendingVectorRepository,
-    private val externalScope: CoroutineScope
+    @AppScope private val externalScope: CoroutineScope
 ) {
     operator fun invoke(description: String, brand: String = ""): Product {
         val existing = repository.findByExactDescription(description)

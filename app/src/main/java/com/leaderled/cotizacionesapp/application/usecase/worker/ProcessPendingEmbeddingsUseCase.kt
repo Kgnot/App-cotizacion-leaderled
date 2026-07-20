@@ -4,8 +4,9 @@ import android.util.Log
 import com.leaderled.cotizacionesapp.application.port.`in`.PendingVectorRepository
 import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
 import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
+import javax.inject.Inject
 
-class ProcessPendingEmbeddingsUseCase(
+class ProcessPendingEmbeddingsUseCase @Inject constructor(
     private val productRepository: ProductRepository,
     private val pendingVectorRepository: PendingVectorRepository,
     private val embeddingProvider: EmbeddingProvider

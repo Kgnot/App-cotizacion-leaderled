@@ -2,8 +2,9 @@ package com.leaderled.cotizacionesapp.application.usecase
 
 import com.leaderled.cotizacionesapp.application.port.`in`.ClientRepository
 import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
+import javax.inject.Inject
 
-class DeleteClientUseCase(
+class DeleteClientUseCase @Inject constructor(
     private val clientRepository: ClientRepository,
     private val quoteRepository: QuoteRepository
 ) {

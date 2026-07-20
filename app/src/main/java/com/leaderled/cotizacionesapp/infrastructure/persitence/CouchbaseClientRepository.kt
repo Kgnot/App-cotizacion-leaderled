@@ -1,17 +1,20 @@
 package com.leaderled.cotizacionesapp.infrastructure.persitence
 
 import android.util.Log
+import com.couchbase.lite.Collection
 import com.couchbase.lite.DataSource
 import com.couchbase.lite.Expression
 import com.couchbase.lite.Meta
+import com.couchbase.lite.Ordering
 import com.couchbase.lite.QueryBuilder
 import com.couchbase.lite.SelectResult
 import com.leaderled.cotizacionesapp.application.port.`in`.ClientRepository
 import com.leaderled.cotizacionesapp.domain.model.Client
+import com.leaderled.cotizacionesapp.domain.model.ClientStats
 import com.leaderled.cotizacionesapp.infrastructure.persitence.mapper.ClientDocumentMapper
-import com.couchbase.lite.Collection
+import javax.inject.Inject
 
-class CouchbaseClientRepository(private val collection: Collection) : ClientRepository {
+class CouchbaseClientRepository @Inject constructor(private val collection: Collection) : ClientRepository {
 
     override fun save(client: Client) {
         try {
@@ -33,7 +36,7 @@ class CouchbaseClientRepository(private val collection: Collection) : ClientRepo
                 val docId = row.getString("id")
                 val fields = row.getDictionary(collection.name)?.toMap()?.toMutableMap()
                 if (docId != null && fields != null) {
-                    fields["id"] = docId // inyectamos el id
+                    fields["id"] = docId
                     ClientDocumentMapper.toDomain(fields)
                 } else null
             }
@@ -48,9 +51,29 @@ class CouchbaseClientRepository(private val collection: Collection) : ClientRepo
         findAll().firstOrNull { it.name.equals(name, ignoreCase = true) }
 
     override fun search(query: String, limit: Int): List<Client> =
-        findAll()
-            .filter { it.name.contains(query, ignoreCase = true) }
-            .take(limit)
+        findAll().filter { it.name.contains(query, ignoreCase = true) }.take(limit)
+
+    override fun getTopClients(limit: Int): List<ClientStats> {
+        val query = QueryBuilder
+            .select(
+                SelectResult.expression(Meta.id),
+                SelectResult.property("nombre"),
+                SelectResult.property("totalCotizaciones"),
+                SelectResult.property("ingresosTotales")
+            )
+            .from(DataSource.collection(collection))
+            .where(Expression.property("tipo").equalTo(Expression.string("cliente")))
+            .orderBy(Ordering.property("ingresosTotales").descending())
+            .limit(Expression.intValue(limit))
+
+        return query.execute().allResults().map { row ->
+            ClientStats(
+                clientName = row.getString("nombre") ?: "",
+                quoteCount = row.getInt("totalCotizaciones"),
+                totalRevenue = row.getDouble("ingresosTotales")
+            )
+        }
+    }
 
     override fun delete(id: String) {
         try {
@@ -60,6 +83,36 @@ class CouchbaseClientRepository(private val collection: Collection) : ClientRepo
         } catch (e: Exception) {
             Log.e("CouchbaseClientRepository", "Error eliminando cliente $id", e)
             throw e
+        }
+    }
+
+    override suspend fun addQuoteStats(clientId: String, totalAmount: Double) {
+        try {
+            val document = collection.getDocument(clientId)?.toMutable() ?: return
+
+            val currentTotal = document.getInt("totalCotizaciones")
+            val currentRevenue = document.getDouble("ingresosTotales")
+
+            document.setInt("totalCotizaciones", currentTotal + 1)
+            document.setDouble("ingresosTotales", currentRevenue + totalAmount)
+
+            collection.save(document)
+        } catch (e: Exception) {
+            Log.e("ClientRepo", "Error actualizando stats para $clientId", e)
+        }
+    }
+
+    override suspend fun updateApprovedStats(clientId: String, isApproved: Boolean) {
+        try {
+            val document = collection.getDocument(clientId)?.toMutable() ?: return
+
+            val currentApproved = document.getInt("cotizacionesAprobadas")
+            val newApproved = if (isApproved) currentApproved + 1 else maxOf(0, currentApproved - 1)
+
+            document.setInt("cotizacionesAprobadas", newApproved)
+            collection.save(document)
+        } catch (e: Exception) {
+            Log.e("ClientRepo", "Error actualizando aprobadas para $clientId", e)
         }
     }
 }

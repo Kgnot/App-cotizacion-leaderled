@@ -1,5 +1,8 @@
 package com.leaderled.cotizacionesapp.infrastructure.presentation.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,71 +11,65 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavHostController
-import com.leaderled.cotizacionesapp.domain.model.Quote
-import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer
+import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
+import com.leaderled.cotizacionesapp.infrastructure.di.view_model.QuotesViewModel
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteCard
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteFilter
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.QuoteFilterButton
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.ScreenTopBar
 import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
 import com.leaderled.cotizacionesapp.infrastructure.presentation.ui.PdfIntentLauncher
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuotesScreen(navController: NavHostController) {
-    val container = LocalAppContainer.current
+fun QuotesScreen(
+    navController: NavHostController,
+    viewModel: QuotesViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var allQuotes by remember { mutableStateOf<List<Quote>>(emptyList()) }
-    var selectedFilter by remember { mutableStateOf(QuoteFilter.ALL) }
-    var selectedQuoteId by remember { mutableStateOf<String?>(null) }
-
-    // Estado para búsqueda
-    var searchQuery by remember { mutableStateOf("") }
-
-    // Refrescar lista al volver a la pantalla
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                allQuotes = container.listQuotes()
-            }
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refresh()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
-    // Filtrado combinado (Por estado y por búsqueda de cliente)
-    val filteredQuotes = allQuotes
-        .filter { quote ->
-            when (selectedFilter) {
-                QuoteFilter.ALL -> true
-                QuoteFilter.CREATED -> quote.status == com.leaderled.cotizacionesapp.domain.model.QuoteStatus.FINAL
-                QuoteFilter.DRAFT -> quote.status == com.leaderled.cotizacionesapp.domain.model.QuoteStatus.DRAFT
-            }
-        }
-        .filter { quote ->
-            if (searchQuery.isBlank()) true
-            else {
-                // Búsqueda local: Coincide con el nombre del cliente O con algún producto
-                val matchClient = quote.client.name.contains(searchQuery, ignoreCase = true)
-                val matchProduct = quote.items.any {
-                    it.description.contains(searchQuery, ignoreCase = true) ||
-                            it.brand.contains(searchQuery, ignoreCase = true)
+    // logica del modal
+    if (viewModel.showStatusDialog && viewModel.selectedQuote != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissDialog() },
+            title = { Text("Actualizar Estado") },
+            text = { Text("¿Qué deseas hacer con la cotización N° ${viewModel.selectedQuote!!.number}?") },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.changeQuoteStatus(QuoteStatus.APPROVED) }
+                ) {
+                    Text("Aprobar", color = MaterialTheme.colorScheme.primary)
                 }
-                matchClient || matchProduct
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.changeQuoteStatus(QuoteStatus.CANCELLED) }
+                ) {
+                    Text("Cancelar", color = MaterialTheme.colorScheme.error)
+                }
             }
-        }
-
+        )
+    }
+    //resto de la logica
     Scaffold(
         topBar = {
             ScreenTopBar(
@@ -85,17 +82,14 @@ fun QuotesScreen(navController: NavHostController) {
         Box(
             Modifier
                 .padding(padding)
-                .fillMaxSize()
-        ) {
+                .fillMaxSize()) {
             Column(
                 Modifier
                     .padding(16.dp)
-                    .fillMaxSize()
-            ) {
-                // Barra de búsqueda
+                    .fillMaxSize()) {
                 OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    value = viewModel.searchQuery,
+                    onValueChange = viewModel::onSearchQueryChange,
                     placeholder = { Text("Buscar por cliente...") },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -104,10 +98,9 @@ fun QuotesScreen(navController: NavHostController) {
 
                 Spacer(Modifier.height(16.dp))
 
-                if (filteredQuotes.isEmpty()) {
+                if (viewModel.filteredQuotes.isEmpty()) {
                     Text(
-                        if (searchQuery.isNotBlank()) "Sin resultados para '$searchQuery'"
-                        else if (selectedFilter == QuoteFilter.DRAFT) "Aún no hay borradores guardados."
+                        if (viewModel.searchQuery.isNotBlank()) "Sin resultados para '${viewModel.searchQuery}'"
                         else "Aún no hay cotizaciones generadas.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -116,26 +109,51 @@ fun QuotesScreen(navController: NavHostController) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 72.dp),
                     ) {
-                        items(filteredQuotes, key = { it.id }) { quote ->
-                            // Tarjeta con botones de acción
-                            Box {
+                        items(viewModel.filteredQuotes, key = { it.id }) { quote ->
+
+                            val statusColor = when (quote.status) {
+                                QuoteStatus.APPROVED -> Color(0xFF4CAF50).copy(alpha = 0.1f) // Verde sutil (10% opacidad)
+                                QuoteStatus.CANCELLED -> Color(0xFFF44336).copy(alpha = 0.1f) // Rojo sutil (10% opacidad)
+                                else -> Color.Transparent // Transparente para DRAFT y FINAL
+                            }
+                            val statusBorderColor = when (quote.status) {
+                                QuoteStatus.APPROVED -> Color(0xFF4CAF50).copy(alpha = 0.4f)
+                                QuoteStatus.CANCELLED -> Color(0xFFF44336).copy(alpha = 0.4f)
+                                else -> Color.Transparent
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(statusColor)
+                                    .border(
+                                        width = 1.dp,
+                                        color = statusBorderColor,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable { viewModel.onQuoteSelected(quote) }
+                            ) {
                                 QuoteCard(
                                     quote = quote,
-                                    isSelected = quote.id == selectedQuoteId,
+                                    isSelected = quote.id == viewModel.selectedQuoteId,
                                     onPreview = {
-                                        selectedQuoteId = quote.id
-                                        container.generateQuotePdf(quote) { file ->
-                                            PdfIntentLauncher.preview(context, file)
+                                        viewModel.preview(quote) { file ->
+                                            PdfIntentLauncher.preview(
+                                                context,
+                                                file
+                                            )
                                         }
                                     },
                                     onShare = {
-                                        container.generateQuotePdf(quote) { file ->
-                                            PdfIntentLauncher.share(context, file)
+                                        viewModel.share(quote) { file ->
+                                            PdfIntentLauncher.share(
+                                                context,
+                                                file
+                                            )
                                         }
                                     },
                                 )
 
-                                // Botones de Editar y Eliminar flotando arriba a la derecha
                                 Row(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -143,19 +161,32 @@ fun QuotesScreen(navController: NavHostController) {
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     IconButton(
-                                        onClick = { navController.navigate(Screen.CreateQuote.createRoute(quote.id)) },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    }
-                                    IconButton(
                                         onClick = {
-                                            container.deleteQuote(quote.id)
-                                            allQuotes = container.listQuotes() // Refrescar
+                                            navController.navigate(
+                                                Screen.CreateQuote.createRoute(
+                                                    quote.id
+                                                )
+                                            )
                                         },
                                         modifier = Modifier.size(32.dp)
                                     ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = "Editar",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.deleteQuote(quote.id) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Eliminar",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                 }
                             }
@@ -165,8 +196,8 @@ fun QuotesScreen(navController: NavHostController) {
             }
 
             QuoteFilterButton(
-                selected = selectedFilter,
-                onSelect = { selectedFilter = it },
+                selected = viewModel.selectedFilter,
+                onSelect = viewModel::onFilterChange,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(16.dp),

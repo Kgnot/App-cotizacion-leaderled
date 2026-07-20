@@ -10,8 +10,14 @@ import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.infrastructure.persitence.mapper.QuoteDocumentMapper
 import com.couchbase.lite.Collection
 import com.couchbase.lite.Meta
+import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
+import com.leaderled.cotizacionesapp.application.services.CosineSimilarity
+import javax.inject.Inject
 
-class CouchbaseQuoteRepository(private val collection: Collection) : QuoteRepository {
+class CouchbaseQuoteRepository @Inject constructor(
+    private val collection: Collection,
+    val embeddingProvider: EmbeddingProvider
+) : QuoteRepository {
 
     override fun save(quote: Quote) {
         try {
@@ -88,5 +94,40 @@ class CouchbaseQuoteRepository(private val collection: Collection) : QuoteReposi
 
         return QuoteDocumentMapper.toDomain(fields)
             ?: throw IllegalStateException("No fue posible convertir el documento $id a Quote")
+    }
+
+    override suspend fun searchQuotesSemantic(query: String): List<Quote> {
+        // 1. Convertimos la búsqueda del usuario en un vector (embedding)
+        val queryEmbedding = embeddingProvider.embed(query)
+
+        if (queryEmbedding.isEmpty()) return emptyList()
+
+        // 2. Traemos todas las cotizaciones que TENGAN embedding
+        val query = QueryBuilder
+            .select(SelectResult.all(), SelectResult.expression(Meta.id))
+            .from(DataSource.collection(collection))
+            .where(
+                Expression.property("tipo").equalTo(Expression.string("cotizacion"))
+                    .and(Expression.property("embedding")) // Solo las que tienen IA
+            )
+
+        val results = query.execute().allResults()
+
+        return results.asSequence().mapNotNull { row ->
+            val fields = row.getDictionary(collection.name)?.toMap()?.toMutableMap()
+                ?: return@mapNotNull null
+            fields["id"] = row.getString("id")
+
+            val quote = QuoteDocumentMapper.toDomain(fields) ?: return@mapNotNull null
+
+            // Calculamos qué tan parecidos son (Similitud del Coseno)
+            val similarity = CosineSimilarity.calculate(queryEmbedding, quote.embedding)
+
+            Pair(quote, similarity) // Devolvemos un par temporal
+        }
+            .filter { it.second > 0.7 } // Umbral de similitud (ajustable)
+            .sortedByDescending { it.second } // Ordenamos por los más parecidos
+            .take(5) // Tomamos el Top 5
+            .map { it.first }.toList() // Devolvemos solo la cotización
     }
 }

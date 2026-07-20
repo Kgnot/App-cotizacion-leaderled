@@ -7,33 +7,30 @@ import com.leaderled.cotizacionesapp.application.events.payloads.QuoteStatusChan
 import com.leaderled.cotizacionesapp.application.port.`in`.ClientRepository
 import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
+import javax.inject.Inject
 
-class UpdateClientStatsHandler(
-    private val clientRepository: ClientRepository,
-    private val quoteRepository: QuoteRepository
+class UpdateClientStatsHandler @Inject constructor(
+    private val clientRepository: ClientRepository
 ) : DomainEventHandler {
 
-
-    override fun canHandle(event: DomainEvent): Boolean { // aqui me suscribo básicamente o determino que eventos quiero escuchar
+    override fun canHandle(event: DomainEvent): Boolean {
         return event is QuoteCreatedEvent || event is QuoteStatusChangedEvent
     }
 
     override suspend fun handle(event: DomainEvent) {
-        val clientId = when (event) {
-            is QuoteCreatedEvent -> event.clientId
+        when (event) {
+            is QuoteCreatedEvent -> {
+                // Sumamos 1 cotización y sumamos el dinero al cliente
+                clientRepository.addQuoteStats(event.clientId, event.totalAmount)
+            }
 
-            is QuoteStatusChangedEvent -> event.clientId
+            is QuoteStatusChangedEvent -> {
+                // Actualizamos el contador de aprobadas
+                val isApproved = (event.newStatus == QuoteStatus.APPROVED)
+                clientRepository.updateApprovedStats(event.clientId, isApproved)
+            }
+
             else -> return
         }
-    // TODO: determinar si esto se hace desde el repositorio, sería mejor hacer solo un aumento al crear el evento
-        val client = clientRepository.findById(clientId) ?: return
-        val allClientQuotes = quoteRepository.findAll().filter { it.client.id == clientId }
-
-        val total = allClientQuotes.size
-        val approved = allClientQuotes.count { it.status == QuoteStatus.APPROVED }
-
-        clientRepository.save(client.copy(totalQuotes = total, approvedQuotes = approved))
     }
-
-
 }

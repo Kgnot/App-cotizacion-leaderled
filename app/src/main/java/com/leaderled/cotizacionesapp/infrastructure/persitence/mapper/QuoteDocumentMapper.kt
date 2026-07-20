@@ -22,7 +22,7 @@ object QuoteDocumentMapper {
             setLong("fecha", quote.issuedAt)
             setString("observaciones", quote.observations)
             setString("estado", quote.status.name)
-
+            setDouble("total", quote.total) // discutible el TOTAL hmm
             // Cliente como MutableDictionary
             val clientDict = MutableDictionary()
             clientDict.setString("id", quote.client.id)
@@ -123,8 +123,9 @@ object QuoteDocumentMapper {
             items = itemsList,
             observations = fields["observaciones"] as? String ?: "",
             taxSettings = taxSettings,
-            status = status, // Asegúrate de que tu data class Quote tenga 'status' en el constructor
-            embedding = embeddingList
+            status = status,
+            embedding = embeddingList,
+            total = (fields["total"] as? Number)?.toDouble() ?: 0.0
         )
     }
 

@@ -3,23 +3,31 @@ import java.io.FileInputStream
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    id("com.google.dagger.hilt.android")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt.android)
 }
-
 android {
     namespace = "com.leaderled.cotizacionesapp"
-    compileSdk = 36
+    compileSdk = 35
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    kotlinOptions {
+        jvmTarget = "11"
+    }
 
     defaultConfig {
         applicationId = "com.leaderled.cotizacionesapp"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
-        // Cargar propiedades de forma correcta en Kotlin DSL
         val localProperties = Properties()
         val localPropertiesFile = rootProject.file("local.properties")
         if (localPropertiesFile.exists()) {
@@ -88,9 +96,9 @@ dependencies {
     // corutinas
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     // Hilt
-    implementation("com.google.dagger:hilt-android:2.52")
-    ksp("com.google.dagger:hilt-android-compiler:2.52")
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
 
-    // Si vas a inyectar en ViewModels (recomendado)
+    //  inyectar en view models
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 }

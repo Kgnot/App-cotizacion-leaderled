@@ -4,8 +4,9 @@ import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
 import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
 import com.leaderled.cotizacionesapp.application.services.CosineSimilarity
 import com.leaderled.cotizacionesapp.domain.model.Product
+import javax.inject.Inject
 
-class SearchProductsUseCase(
+class SearchProductsUseCase @Inject constructor (
     private val repository: ProductRepository,
     private val embeddingProvider: EmbeddingProvider
 ) {

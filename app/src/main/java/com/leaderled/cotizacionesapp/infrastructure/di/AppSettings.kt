@@ -2,8 +2,13 @@ package com.leaderled.cotizacionesapp.infrastructure.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 
-class AppSettings(context: Context) {
+class AppSettings @Inject constructor(
+    @ApplicationContext
+    context: Context
+) {
 
     // Usamos SharedPreferences para persistir la configuración
     private val prefs: SharedPreferences =

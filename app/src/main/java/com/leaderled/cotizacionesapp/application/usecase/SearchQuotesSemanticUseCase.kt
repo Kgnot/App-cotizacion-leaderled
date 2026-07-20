@@ -4,8 +4,9 @@ import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
 import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
 import com.leaderled.cotizacionesapp.application.services.CosineSimilarity
 import com.leaderled.cotizacionesapp.domain.model.Quote
+import javax.inject.Inject
 
-class SearchQuotesSemanticUseCase(
+class SearchQuotesSemanticUseCase @Inject constructor (
     private val quoteRepository: QuoteRepository,
     private val embeddingProvider: EmbeddingProvider
 ) {

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -28,10 +29,11 @@ import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.Setting
 import com.leaderled.cotizacionesapp.infrastructure.presentation.screens.SplashScreen
 
 
-private val screensWithChrome = setOf(Screen.Home.route, Screen.Quotes.route, Screen.Clients.route, Screen.Products.route)
+private val screensWithChrome =
+    setOf(Screen.Home.route, Screen.Quotes.route, Screen.Clients.route, Screen.Products.route)
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost( modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -41,14 +43,24 @@ fun AppNavHost() {
 
     Scaffold(
         bottomBar = { if (showChrome) AppBottomNavBar(navController, currentRoute) },
-        floatingActionButton = { if (showChrome) AiAssistantFab(onClick = { isAiChatOpen = true }) },
+        floatingActionButton = {
+            if (showChrome) AiAssistantFab(onClick = {
+                isAiChatOpen = true
+            })
+        },
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Screen.Splash.route,
             modifier = androidx.compose.ui.Modifier.padding(innerPadding),
         ) {
-            composable(Screen.Splash.route) { SplashScreen(onFinished = { navigateAndClearSplash(navController) }) }
+            composable(Screen.Splash.route) {
+                SplashScreen(onFinished = {
+                    navigateAndClearSplash(
+                        navController
+                    )
+                })
+            }
             composable(Screen.Home.route) { HomeScreen(navController) }
             composable(Screen.Quotes.route) { QuotesScreen(navController) }
             composable(Screen.Clients.route) { ClientsScreen(navController) }
@@ -61,24 +73,27 @@ fun AppNavHost() {
             //
             composable(
                 route = Screen.CreateQuote.route + "?quoteId={quoteId}",
-                arguments = listOf(navArgument("quoteId") { type = NavType.StringType; nullable = true; defaultValue = null })
-            ) { backStackEntry ->
-                val quoteId = backStackEntry.arguments?.getString("quoteId")
-                CreateQuoteScreen(navController = navController, quoteId = quoteId)
+                arguments = listOf(navArgument("quoteId") {
+                    type = NavType.StringType; nullable = true; defaultValue = null
+                })
+            ) {
+                CreateQuoteScreen(navController = navController)
             }
             composable(
                 route = Screen.CreateClient.route + "?clientId={clientId}",
-                arguments = listOf(navArgument("clientId") { type = NavType.StringType; nullable = true; defaultValue = null })
-            ) { backStackEntry ->
-                val clientId = backStackEntry.arguments?.getString("clientId")
-                CreateClientScreen(navController = navController, clientId = clientId)
+                arguments = listOf(navArgument("clientId") {
+                    type = NavType.StringType; nullable = true; defaultValue = null
+                })
+            ) {
+                CreateClientScreen(navController = navController)
             }
             composable(
                 route = Screen.CreateProduct.route + "?productId={productId}",
-                arguments = listOf(navArgument("productId") { type = NavType.StringType; nullable = true; defaultValue = null })
-            ) { backStackEntry ->
-                val productId = backStackEntry.arguments?.getString("productId")
-                CreateProductScreen(navController = navController, productId = productId)
+                arguments = listOf(navArgument("productId") {
+                    type = NavType.StringType; nullable = true; defaultValue = null
+                })
+            ) {
+                CreateProductScreen(navController = navController)
             }
         }
 

@@ -4,8 +4,9 @@ import android.util.Log
 import com.couchbase.lite.Collection
 import com.couchbase.lite.MutableDocument
 import com.leaderled.cotizacionesapp.application.port.`in`.PendingVectorRepository
+import javax.inject.Inject
 
-class CouchbasePendingVectorRepository(private val collection: Collection) :
+class CouchbasePendingVectorRepository @Inject constructor(private val collection: Collection) :
     PendingVectorRepository {
 
     companion object {

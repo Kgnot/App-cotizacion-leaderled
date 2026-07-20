@@ -5,8 +5,9 @@ import com.leaderled.cotizacionesapp.application.events.config.DomainEvent
 import com.leaderled.cotizacionesapp.application.events.config.DomainEventHandler
 import com.leaderled.cotizacionesapp.application.events.payloads.QuoteCreatedEvent
 import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
+import javax.inject.Inject
 
-class UpdateProductStatsHandler(
+class UpdateProductStatsHandler @Inject constructor(
     private val productRepository: ProductRepository
 ) : DomainEventHandler {
 

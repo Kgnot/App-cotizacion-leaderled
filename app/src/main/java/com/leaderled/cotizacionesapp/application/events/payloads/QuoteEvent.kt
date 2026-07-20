@@ -14,6 +14,7 @@ data class ItemDescription (
 data class QuoteCreatedEvent(
     val quoteId: String,
     val clientId: String,
+    val totalAmount: Double,
     val itemsDescriptions: List<ItemDescription> // Solo pasamos lo mínimo necesario (payload ligero)
 ) : DomainEvent()
 

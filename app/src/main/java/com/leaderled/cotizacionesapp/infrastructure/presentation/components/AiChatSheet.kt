@@ -5,20 +5,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer
-import kotlinx.coroutines.launch
-import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.leaderled.cotizacionesapp.infrastructure.di.view_model.AiChatViewModel
 
-/** Lightweight quote metadata shown in AI search results — never the full PDF. */
 data class QuoteSearchResult(
     val number: String,
     val clientName: String,
@@ -28,13 +22,13 @@ data class QuoteSearchResult(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AiChatSheet(onDismiss: () -> Unit) {
-    val container = LocalAppContainer.current
-    val coroutineScope = rememberCoroutineScope()
-
+fun AiChatSheet(
+    onDismiss: () -> Unit,
+    viewModel: AiChatViewModel = hiltViewModel()
+) {
     var query by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-    val results = remember { mutableStateListOf<QuoteSearchResult>() }
+    val isLoading by viewModel.isLoading.collectAsState()
+    val results by viewModel.results.collectAsState()
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
@@ -52,27 +46,7 @@ fun AiChatSheet(onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 IconButton(
-                    onClick = {
-                        if (query.isNotBlank()) {
-                            coroutineScope.launch {
-                                isLoading = true
-                                results.clear()
-                                val foundQuotes = container.searchQuotesSemantic(query)
-                                val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale("es", "CO"))
-                                val currencyFormat = NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("CO").build())
-
-                                results.addAll(foundQuotes.map { q ->
-                                    QuoteSearchResult(
-                                        number = q.number,
-                                        clientName = q.client.name,
-                                        dateLabel = dateFormat.format(Date(q.issuedAt)),
-                                        totalLabel = currencyFormat.format(q.items.sumOf { it.lineTotal })
-                                    )
-                                })
-                                isLoading = false
-                            }
-                        }
-                    },
+                    onClick = { viewModel.searchQuotesSemantic(query) },
                     enabled = !isLoading
                 ) {
                     if (isLoading) {

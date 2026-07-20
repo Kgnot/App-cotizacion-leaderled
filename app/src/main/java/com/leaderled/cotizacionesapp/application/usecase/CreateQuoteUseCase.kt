@@ -4,19 +4,25 @@ import com.leaderled.cotizacionesapp.application.events.config.EventBus
 import com.leaderled.cotizacionesapp.application.events.payloads.ItemDescription
 import com.leaderled.cotizacionesapp.application.events.payloads.QuoteCreatedEvent
 import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
+import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
+import com.leaderled.cotizacionesapp.application.services.toSearchableText
 import com.leaderled.cotizacionesapp.domain.model.Client
 import com.leaderled.cotizacionesapp.domain.model.Quote
+import com.leaderled.cotizacionesapp.domain.model.QuoteCalculator
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
+import com.leaderled.cotizacionesapp.domain.model.QuoteTotals
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
 import kotlinx.coroutines.DelicateCoroutinesApi
+import javax.inject.Inject
 
-class CreateQuoteUseCase(
+class CreateQuoteUseCase @Inject constructor(
     private val quoteRepository: QuoteRepository,
     private val resolveOrCreateProduct: ResolveOrCreateProductUseCase,
+    private val embeddingProvider: EmbeddingProvider,
     private val eventBus: EventBus
 ) {
-    @OptIn(DelicateCoroutinesApi::class)
+
     suspend operator fun invoke(
         client: Client,
         items: List<QuoteItem>,
@@ -25,24 +31,31 @@ class CreateQuoteUseCase(
     ): Quote {
 
         items.forEach { item ->
-            resolveOrCreateProduct(item.description, item.brand)
+            resolveOrCreateProduct(item.description.trim(), item.brand.trim())
         }
 
         val count = quoteRepository.countAll()
+        val total = QuoteCalculator.calculate(items, taxSettings)
 
         val quote = Quote(
             client = client,
             items = items,
             number = "COT-${count + 1}",
             status = status,
-            taxSettings = taxSettings
+            taxSettings = taxSettings,
+            total = total.total
         )
 
-        quoteRepository.save(quote)
+        val searchableText = quote.toSearchableText();
+        val embedding = embeddingProvider.embed(searchableText)
+        val quoteWithEmbedding = quote.copy(embedding = embedding)
+
+        quoteRepository.save(quoteWithEmbedding)
 
         val event = QuoteCreatedEvent(
             quoteId = quote.id,
             clientId = client.id,
+            totalAmount = quote.total,
             itemsDescriptions = items.map { item ->
                 ItemDescription(
                     description = item.description,

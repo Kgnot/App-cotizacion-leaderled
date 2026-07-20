@@ -10,10 +10,13 @@ import com.leaderled.cotizacionesapp.infrastructure.pdf.template.CorporatePdfTem
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.MinimalistPdfTemplate
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.ModernPdfTemplate
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.PdfTemplate
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
+import javax.inject.Inject
 
-class CanvasQuotePdfGenerator(
+class CanvasQuotePdfGenerator @Inject constructor(
+    @ApplicationContext
     private val context: Context,
     private val settings: AppSettings
 ) : PdfGenerator {

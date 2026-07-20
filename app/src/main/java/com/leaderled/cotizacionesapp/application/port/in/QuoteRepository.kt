@@ -11,6 +11,9 @@ interface QuoteRepository {
     fun delete(id: String)
     fun searchByClient(query: String): List<Quote>
 
-    fun findById(id:String): Quote
+    fun findById(id: String): Quote
+
+    //    Agregar:
+    suspend fun searchQuotesSemantic(query: String): List<Quote>
 
 }

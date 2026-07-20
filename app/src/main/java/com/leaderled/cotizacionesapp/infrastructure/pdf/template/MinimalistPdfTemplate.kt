@@ -6,6 +6,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import androidx.core.graphics.toColorInt
 import androidx.core.graphics.withTranslation
 import com.leaderled.cotizacionesapp.R
@@ -51,18 +52,35 @@ class MinimalistPdfTemplate(
         color = lightGrayLine; strokeWidth = 0.5f; style = Paint.Style.STROKE
     }
 
+    // Right-aligned variants kept as SEPARATE paint instances instead of mutating
+    // the shared ones back and forth — avoids subtle alignment bugs when the
+    // same Paint object is reused across draw calls.
+    private val labelPaintRight = Paint(labelPaint).apply { textAlign = Paint.Align.RIGHT }
+    private val bodyPaintRight = Paint(bodyPaint).apply { textAlign = Paint.Align.RIGHT }
+    private val subtitlePaintRight = Paint(subtitlePaint).apply { textAlign = Paint.Align.RIGHT }
+
     private val currencyFormat =
         NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("CO").build())
     private val dateFormat =
         SimpleDateFormat("dd/MM/yyyy", Locale.Builder().setLanguage("es").setRegion("CO").build())
 
+    // ---- Column layout for the items table (all measured from contentRight) ----
+    // Each numeric column is right-aligned to its own fixed edge, with enough
+    // gap between edges to fit large peso amounts ("$ 1.700.000") without
+    // ever touching the neighboring column, regardless of digit count.
+    private val colQuantityRightEdge = contentRight - 170f
+    private val colUnitPriceRightEdge = contentRight - 85f
+    private val colTotalRightEdge = contentRight
+    private val descriptionMaxWidth =
+        colQuantityRightEdge - margin - 10f // 10pt breathing room before CANT
+
     override fun drawHeader(canvas: Canvas, quote: Quote, startY: Float): Float {
         var y = startY
         try {
-            val drawable = context.getDrawable(R.drawable.logo_leaderled)
+            val drawable = context.getDrawable(R.drawable.leaderled_logo_2)
             val bitmap = (drawable as? BitmapDrawable)?.bitmap
             if (bitmap != null) {
-                val maxWidth = 40f;
+                val maxWidth = 40f
                 val maxHeight = 40f
                 val scale = minOf(maxWidth / bitmap.width, maxHeight / bitmap.height)
                 val destRect =
@@ -72,24 +90,19 @@ class MinimalistPdfTemplate(
         } catch (e: Exception) {
         }
 
-        // Nombre empresa a la derecha del logo
         canvas.drawText(CompanyConfig.NAME, margin + 50f, y + 25f, titlePaint)
         y += 45f
 
-        // Línea verde decorativa
         canvas.drawLine(margin, y, margin + 50f, y, greenAccentPaint)
         y += 10f
 
-        // Info Cotización
-        // Info Cotización
         canvas.drawText("COTIZACIÓN ${quote.number}", margin, y, bodyBoldPaint)
-
-        // Alineamos a la derecha antes de dibujar
-        subtitlePaint.textAlign = Paint.Align.RIGHT
-        canvas.drawText(dateFormat.format(Date(quote.issuedAt)), contentRight, y, subtitlePaint)
-
-        // Reseteamos a la izquierda para los siguientes textos
-        subtitlePaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(
+            dateFormat.format(Date(quote.issuedAt)),
+            contentRight,
+            y,
+            subtitlePaintRight
+        )
         y += 15f
 
         canvas.drawLine(margin, y, contentRight, y, thinLinePaint)
@@ -123,29 +136,36 @@ class MinimalistPdfTemplate(
     override fun drawItemsTableHeader(canvas: Canvas, startY: Float): Float {
         val textY = startY + 10f
         canvas.drawText("DESCRIPCIÓN", margin, textY, labelPaint)
-        canvas.drawText("CANT", contentRight - 140f, textY, labelPaint)
-        canvas.drawText("V/UNIT", contentRight - 80f, textY, labelPaint)
-        canvas.drawText(
-            "TOTAL",
-            contentRight,
-            textY,
-            labelPaint.apply { textAlign = Paint.Align.RIGHT }); labelPaint.textAlign =
-            Paint.Align.LEFT
-
+        canvas.drawText("CANT", colQuantityRightEdge, textY, labelPaintRight)
+        canvas.drawText("V/UNIT", colUnitPriceRightEdge, textY, labelPaintRight)
+        canvas.drawText("TOTAL", colTotalRightEdge, textY, labelPaintRight)
         return startY + 14f + 2f
     }
 
     override fun drawItemRow(canvas: Canvas, item: QuoteItem, startY: Float): Float {
         val textY = startY + 12f
-        canvas.drawText(item.description, margin, textY, bodyPaint)
-        canvas.drawText(item.quantity.toString(), contentRight - 140f, textY, bodyPaint)
-        canvas.drawText(currencyFormat.format(item.unitPrice), contentRight - 80f, textY, bodyPaint)
+
+        val truncatedDescription = TextUtils.ellipsize(
+            item.description,
+            TextPaint(bodyPaint),
+            descriptionMaxWidth,
+            TextUtils.TruncateAt.END
+        ).toString()
+
+        canvas.drawText(truncatedDescription, margin, textY, bodyPaint)
+        canvas.drawText(item.quantity.toString(), colQuantityRightEdge, textY, bodyPaintRight)
+        canvas.drawText(
+            currencyFormat.format(item.unitPrice),
+            colUnitPriceRightEdge,
+            textY,
+            bodyPaintRight
+        )
         canvas.drawText(
             currencyFormat.format(item.lineTotal),
-            contentRight,
+            colTotalRightEdge,
             textY,
-            bodyPaint.apply { textAlign = Paint.Align.RIGHT }); bodyPaint.textAlign =
-            Paint.Align.LEFT
+            bodyPaintRight
+        )
 
         val lineY = startY + 18f
         canvas.drawLine(margin, lineY, contentRight, lineY, thinLinePaint)
@@ -163,20 +183,21 @@ class MinimalistPdfTemplate(
         val xVal = contentRight
 
         fun drawTotalLine(label: String, value: String, isMain: Boolean = false) {
-            val paint = if (isMain) totalGreenPaint else bodyPaint
-            canvas.drawText(label, xLabel, y, if (isMain) labelPaint else paint)
+            canvas.drawText(label, xLabel, y, labelPaint)
             canvas.drawText(
                 value,
                 xVal,
                 y,
-                paint.apply { textAlign = Paint.Align.RIGHT }); paint.textAlign = Paint.Align.LEFT
+                if (isMain) Paint(totalGreenPaint).apply {
+                    textAlign = Paint.Align.RIGHT
+                } else bodyPaintRight)
             y += if (isMain) 18f else 14f
         }
 
         if (quote.observations.isNotBlank()) {
             canvas.drawText("OBSERVACIONES", margin, startY, labelPaint); y = startY + 12f
             drawMultilineText(canvas, quote.observations, margin, y, contentWidth * 0.5f, bodyPaint)
-            y = startY + 50f // Forzar salto de línea si hay obs
+            y = startY + 50f
         }
 
         drawTotalLine("Subtotal", currencyFormat.format(totals.subtotal))
@@ -194,6 +215,7 @@ class MinimalistPdfTemplate(
         )
 
         canvas.drawLine(xLabel, y - 5f, xVal, y - 5f, thinLinePaint)
+        y += 8f
         drawTotalLine("TOTAL", currencyFormat.format(totals.total), isMain = true)
 
         return y
@@ -212,11 +234,41 @@ class MinimalistPdfTemplate(
     }
 
     override fun drawSignatures(canvas: Canvas, startY: Float) {
-        val y = startY + 30f
-        canvas.drawLine(margin, y, margin + 150f, y, thinLinePaint)
-        canvas.drawLine(contentRight - 150f, y, contentRight, y, thinLinePaint)
-        canvas.drawText(CompanyConfig.SELLER_NAME, margin, y + 12f, smallSignPaint())
-        canvas.drawText("Aceptación", contentRight - 150f, y + 12f, smallSignPaint())
+        val lineY = startY + 55f // antes 30f, más espacio para la firma más grande
+        val sellerLineStart = margin
+        val sellerLineEnd = margin + 150f
+        val clientLineStart = contentRight - 150f
+
+        drawSellerSignatureImage(canvas, sellerLineStart, sellerLineEnd, lineY)
+
+        canvas.drawLine(sellerLineStart, lineY, sellerLineEnd, lineY, thinLinePaint)
+        canvas.drawLine(clientLineStart, contentRight, contentRight, lineY, thinLinePaint)
+        canvas.drawText(CompanyConfig.SELLER_NAME, sellerLineStart, lineY + 12f, smallSignPaint())
+        canvas.drawText("Aceptación", clientLineStart, lineY + 12f, smallSignPaint())
+    }
+
+    /**
+     * Draws the seller's signature PNG scaled to fit above their signature
+     * line, centered within that 150pt-wide block. Silently skips if the
+     * drawable isn't present, so a missing asset never crashes PDF generation.
+     */
+    private fun drawSellerSignatureImage(canvas: Canvas, lineStart: Float, lineEnd: Float, lineY: Float) {
+        try {
+            val drawable = context.getDrawable(R.drawable.firma_vendedor)
+            val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: return
+
+            val maxHeight = 55f // antes 32f
+            val maxWidth = lineEnd - lineStart
+            val scale = minOf(maxWidth / bitmap.width, maxHeight / bitmap.height)
+            val drawWidth = bitmap.width * scale
+            val drawHeight = bitmap.height * scale
+
+            val left = lineStart + (maxWidth - drawWidth) / 2f
+            val top = lineY - drawHeight - 4f
+
+            canvas.drawBitmap(bitmap, null, RectF(left, top, left + drawWidth, top + drawHeight), null)
+        } catch (e: Exception) {
+        }
     }
 
     override fun drawFooter(canvas: Canvas) {

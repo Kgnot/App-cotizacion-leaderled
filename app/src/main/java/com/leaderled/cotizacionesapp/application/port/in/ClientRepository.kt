@@ -8,4 +8,7 @@ interface ClientRepository {
     fun findById(id: String): Client?
     fun findByExactName(name: String): Client?
     fun search(query: String, limit: Int = 8): List<Client>
+
+    fun delete(id: String)
+
 }

@@ -12,7 +12,7 @@ import com.leaderled.cotizacionesapp.R
 @Composable
 fun AppLogo(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 40.dp) {
     Image(
-        painter = painterResource(id = R.drawable.logo_leaderled),
+        painter = painterResource(id = R.drawable.leaderled_logo_2),
         contentDescription = "Leader Led",
         modifier = modifier.size(size),
     )

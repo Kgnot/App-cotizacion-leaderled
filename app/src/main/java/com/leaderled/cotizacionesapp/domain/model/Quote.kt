@@ -12,4 +12,6 @@ data class Quote(
     val observations: String = "",
     val taxSettings: TaxSettings = TaxSettings(),
     val status: QuoteStatus = QuoteStatus.FINAL,
+    //embedding
+    val embedding: List<Double> = emptyList()
 )

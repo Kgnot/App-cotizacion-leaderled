@@ -16,3 +16,4 @@ object CosineSimilarity {
         return dot / (sqrt(normA) * sqrt(normB))
     }
 }
+

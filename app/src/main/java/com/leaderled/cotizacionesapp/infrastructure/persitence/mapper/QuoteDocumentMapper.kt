@@ -13,6 +13,9 @@ object QuoteDocumentMapper {
     private const val DOC_TYPE = "cotizacion"
 
     fun toDocument(quote: Quote): MutableDocument {
+        val embeddingArray = MutableArray()
+        quote.embedding.forEach { embeddingArray.addDouble(it) }
+
         return MutableDocument(quote.id).apply {
             setString("tipo", DOC_TYPE)
             setString("numero", quote.number)
@@ -30,6 +33,13 @@ object QuoteDocumentMapper {
             clientDict.setString("telefono", quote.client.phone)
             clientDict.setString("direccion", quote.client.address)
             clientDict.setString("ciudad", quote.client.city)
+            clientDict.setString("fotoUrl", quote.client.photoUrl)
+
+            // Guardamos stats del cliente en el documento de la cotización
+            // Esto es un "Snapshot" para no tener que consultar la tabla de clientes al listar cotizaciones
+            clientDict.setInt("totalCotizaciones", quote.client.totalQuotes)
+            clientDict.setInt("cotizacionesAprobadas", quote.client.approvedQuotes)
+
             setDictionary("cliente", clientDict)
 
             // Items como MutableArray
@@ -43,6 +53,9 @@ object QuoteDocumentMapper {
                 itemsArray.addDictionary(itemDict)
             }
             setArray("items", itemsArray)
+
+            // Embedding
+            setArray("embedding", embeddingArray)
 
             // TaxSettings
             setBoolean("aplicaDescuento", quote.taxSettings.discountApplies)
@@ -58,6 +71,9 @@ object QuoteDocumentMapper {
     fun toDomain(fields: Map<String, Any?>): Quote? {
         val id = fields["id"] as? String ?: return null
         val clientMap = fields["cliente"] as? Map<String, Any?> ?: return null
+        val embeddingList = (fields["embedding"] as? List<Any?>)?.mapNotNull {
+            (it as? Number)?.toDouble()
+        } ?: emptyList()
 
         val client = Client(
             id = clientMap["id"] as? String ?: "",
@@ -68,6 +84,9 @@ object QuoteDocumentMapper {
             phone = clientMap["telefono"] as? String ?: "",
             address = clientMap["direccion"] as? String ?: "",
             city = clientMap["ciudad"] as? String ?: "",
+            photoUrl = clientMap["fotoUrl"] as? String ?: "",
+            totalQuotes = (clientMap["totalCotizaciones"] as? Number)?.toInt() ?: 0,
+            approvedQuotes = (clientMap["cotizacionesAprobadas"] as? Number)?.toInt() ?: 0,
         )
 
         val itemsList = (fields["items"] as? List<Map<String, Any?>>).orEmpty().map { itemMap ->
@@ -88,8 +107,11 @@ object QuoteDocumentMapper {
             withholdingPercentage = (fields["porcentajeRteFte"] as? Number)?.toDouble() ?: 2.5,
         )
 
+        // ACTUALIZADO: Reconocer los nuevos estados APPROVED y CANCELLED
         val status = when (fields["estado"] as? String) {
             "DRAFT" -> QuoteStatus.DRAFT
+            "APPROVED" -> QuoteStatus.APPROVED
+            "CANCELLED" -> QuoteStatus.CANCELLED
             else -> QuoteStatus.FINAL
         }
 
@@ -101,6 +123,8 @@ object QuoteDocumentMapper {
             items = itemsList,
             observations = fields["observaciones"] as? String ?: "",
             taxSettings = taxSettings,
+            status = status, // Asegúrate de que tu data class Quote tenga 'status' en el constructor
+            embedding = embeddingList
         )
     }
 

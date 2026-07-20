@@ -7,7 +7,7 @@ object CompanyConfig {
     const val CITY = "Bogotá - Colombia"
     const val SLOGAN = "\"Dale LUZ y la oscuridad desaparecerá sola\""
     const val ADDRESS = "Cra 16A 13-66"
-    const val WEBSITE = "www.leaderled.com"
+    const val WEBSITE = "www.leaderled.com.co"
     const val EMAIL = "comercial@leaderledsas.com"
 
     // Datos del vendedor por defecto

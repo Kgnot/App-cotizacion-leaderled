@@ -10,7 +10,17 @@ sealed class Screen(val route: String) {
     data object Settings : Screen("settings")
 
     //    extra
-    data object CreateQuote : Screen("create_quote")
-    data object CreateClient : Screen("create_client")
-    data object CreateProduct : Screen("create_product")
+    data object CreateClient : Screen("create_client") {
+        fun createRoute(clientId: String? = null) = if (clientId != null) "create_client?clientId=$clientId" else "create_client"
+    }
+    data object CreateProduct : Screen("create_product") {
+        fun createRoute(productId: String? = null) = if (productId != null) "create_product?productId=$productId" else "create_product"
+    }
+
+    data object CreateQuote : Screen("create_quote") {
+        fun createRoute(quoteId: String? = null) =
+            if (quoteId != null) "create_quote?quoteId=$quoteId" else "create_quote"
+    }
+
+
 }

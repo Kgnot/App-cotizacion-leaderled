@@ -5,6 +5,7 @@ import com.couchbase.lite.Collection
 import com.couchbase.lite.DataSource
 import com.couchbase.lite.Expression
 import com.couchbase.lite.Meta
+import com.couchbase.lite.MutableArray
 import com.couchbase.lite.QueryBuilder
 import com.couchbase.lite.SelectResult
 import com.leaderled.cotizacionesapp.application.port.`in`.ProductRepository
@@ -22,11 +23,44 @@ class CouchbaseProductRepository(private val collection: Collection) : ProductRe
         }
     }
 
+    override fun updateEmbedding(id: String, embedding: List<Double>) {
+        try {
+            val doc = collection.getDocument(id)?.toMutable() ?: run {
+                Log.w(
+                    "CouchbaseProductRepository",
+                    "No se encontró el producto $id para actualizar embedding"
+                )
+                return
+            }
+            val embeddingArray = MutableArray()
+            embedding.forEach { embeddingArray.addDouble(it) }
+            doc.setArray("embedding", embeddingArray)
+            collection.save(doc)
+        } catch (e: Exception) {
+            Log.e("CouchbaseProductRepository", "Failed to update embedding for product $id", e)
+            throw e
+        }
+    }
+
+    override fun findById(id: String): Product {
+        val document = collection.getDocument(id)
+            ?: throw NoSuchElementException("No existe un producto con id: $id")
+
+        val fields = document.toMap().toMutableMap()
+        fields["id"] = document.id
+
+        return ProductDocumentMapper.toDomain(fields)
+            ?: throw IllegalStateException("No fue posible convertir el documento $id a Product")
+    }
+
     override fun findAll(): List<Product> {
         val query = QueryBuilder
             .select(SelectResult.all(), SelectResult.expression(Meta.id))
             .from(DataSource.collection(collection))
-            .where(Expression.property("tipo").equalTo(Expression.string(ProductDocumentMapper.documentType())))
+            .where(
+                Expression.property("tipo")
+                    .equalTo(Expression.string(ProductDocumentMapper.documentType()))
+            )
 
         return query.execute().allResults()
             .mapNotNull { row ->
@@ -46,4 +80,51 @@ class CouchbaseProductRepository(private val collection: Collection) : ProductRe
         findAll()
             .filter { it.description.contains(query, ignoreCase = true) }
             .take(limit)
+
+    override fun registerQuotation(id: String, quotedPrice: Double) {
+        try {
+            val document = collection.getDocument(id)?.toMutable() ?: run {
+                Log.w(
+                    "CouchbaseProductRepository",
+                    "No se encontró el producto $id"
+                )
+                return
+            }
+
+            val currentTimes = document.getInt("timesQuoted")
+            val currentAverage = document.getDouble("averagePrice")
+
+            val newTimes = currentTimes + 1
+
+            val newAverage = if (currentTimes == 0) {
+                quotedPrice
+            } else {
+                ((currentAverage * currentTimes) + quotedPrice) / newTimes
+            }
+
+            document.setInt("timesQuoted", newTimes)
+            document.setDouble("averagePrice", newAverage)
+
+            collection.save(document)
+
+        } catch (e: Exception) {
+            Log.e(
+                "CouchbaseProductRepository",
+                "Error actualizando estadísticas de cotización para $id",
+                e
+            )
+            throw e
+        }
+    }
+
+    override fun delete(id: String) {
+        try {
+            val document = collection.getDocument(id) ?: return
+            collection.delete(document)
+            Log.d("CouchbaseProductRepository", "Producto eliminado: $id")
+        } catch (e: Exception) {
+            Log.e("CouchbaseProductRepository", "Error eliminando producto $id", e)
+            throw e
+        }
+    }
 }

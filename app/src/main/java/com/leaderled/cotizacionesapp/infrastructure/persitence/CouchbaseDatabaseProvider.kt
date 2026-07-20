@@ -14,6 +14,10 @@ object CouchbaseDatabaseProvider {
         database = Database("quotes_leaderled")
     }
 
+    fun resetDatabase(){
+        database?.delete()
+        database = Database("quotes_leaderled")
+    }
     fun defaultCollection(): Collection =
         (database ?: error("CouchbaseDatabaseProvider.initialize() must be called before use"))
             .defaultCollection

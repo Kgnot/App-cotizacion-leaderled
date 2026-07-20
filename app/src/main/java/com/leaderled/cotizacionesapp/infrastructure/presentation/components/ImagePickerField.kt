@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.BrandGreenSoft
 
 /**
  * Lets the user pick an image and preview it. Persisting it to local
@@ -37,7 +36,7 @@ fun ImagePickerField(imageUri: Uri?, onImagePicked: (Uri?) -> Unit, modifier: Mo
         modifier = modifier
             .size(96.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(BrandGreenSoft)
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable { launcher.launch(ActivityResultContracts.PickVisualMedia.ImageOnly.let { androidx.activity.result.PickVisualMediaRequest(it) }) },
         contentAlignment = Alignment.Center,
     ) {

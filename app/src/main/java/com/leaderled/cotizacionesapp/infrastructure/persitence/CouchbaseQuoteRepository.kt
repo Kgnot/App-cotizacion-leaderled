@@ -60,4 +60,33 @@ class CouchbaseQuoteRepository(private val collection: Collection) : QuoteReposi
 
         return query.execute().allResults().size
     }
+
+    override fun delete(id: String) {
+        try {
+            val document = collection.getDocument(id) ?: return
+            collection.delete(document)
+            Log.d("CouchbaseQuoteRepository", "Cotización eliminada: $id")
+        } catch (e: Exception) {
+            Log.e("CouchbaseQuoteRepository", "Error eliminando cotización $id", e)
+            throw e
+        }
+    }
+
+    override fun searchByClient(query: String): List<Quote> =
+        findAll()
+            .filter {
+                it.client.name.contains(query, ignoreCase = true)
+            }
+            .sortedByDescending { it.issuedAt }
+
+    override fun findById(id: String): Quote {
+        val document = collection.getDocument(id)
+            ?: throw NoSuchElementException("No existe una cotización con id: $id")
+
+        val fields = document.toMap().toMutableMap()
+        fields["id"] = document.id
+
+        return QuoteDocumentMapper.toDomain(fields)
+            ?: throw IllegalStateException("No fue posible convertir el documento $id a Quote")
+    }
 }

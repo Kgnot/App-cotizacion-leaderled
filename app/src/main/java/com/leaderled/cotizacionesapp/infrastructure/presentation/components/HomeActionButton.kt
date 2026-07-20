@@ -13,14 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.BrandGreen
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.BrandGreenSoft
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.SurfaceOffWhite
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.TextCharcoal
 
 enum class HomeActionEmphasis { PRIMARY, SECONDARY }
 
-/** Reusable big tappable action for the home screen. Primary = the standout "Cotizaciones" action. */
 @Composable
 fun HomeActionButton(
     label: String,
@@ -29,9 +24,12 @@ fun HomeActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor = if (emphasis == HomeActionEmphasis.PRIMARY) BrandGreen else SurfaceOffWhite
-    val contentColor = if (emphasis == HomeActionEmphasis.PRIMARY) SurfaceOffWhite else TextCharcoal
-    val iconBackground = if (emphasis == HomeActionEmphasis.PRIMARY) SurfaceOffWhite.copy(alpha = 0.18f) else BrandGreenSoft
+    val colorScheme = MaterialTheme.colorScheme
+
+    val backgroundColor = if (emphasis == HomeActionEmphasis.PRIMARY) colorScheme.primary else colorScheme.surface
+    val contentColor = if (emphasis == HomeActionEmphasis.PRIMARY) colorScheme.onPrimary else colorScheme.onSurface
+    val iconBackground = if (emphasis == HomeActionEmphasis.PRIMARY) colorScheme.onPrimary.copy(alpha = 0.18f) else colorScheme.primaryContainer
+    val iconTint = if (emphasis == HomeActionEmphasis.PRIMARY) colorScheme.onPrimary else colorScheme.primary
 
     Column(
         modifier = modifier
@@ -48,7 +46,7 @@ fun HomeActionButton(
                 .background(iconBackground),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = label, tint = if (emphasis == HomeActionEmphasis.PRIMARY) SurfaceOffWhite else BrandGreen)
+            Icon(icon, contentDescription = label, tint = iconTint)
         }
         Spacer(Modifier.height(10.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, color = contentColor)

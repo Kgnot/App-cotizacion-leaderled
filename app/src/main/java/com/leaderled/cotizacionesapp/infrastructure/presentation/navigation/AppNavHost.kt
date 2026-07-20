@@ -8,10 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AiAssistantFab
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AiChatSheet
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AppBottomNavBar
@@ -56,6 +58,28 @@ fun AppNavHost() {
             composable(Screen.CreateClient.route) { CreateClientScreen(navController) }
             composable(Screen.CreateProduct.route) { CreateProductScreen(navController) }
             composable(Screen.Settings.route) { SettingsScreen(navController) }
+            //
+            composable(
+                route = Screen.CreateQuote.route + "?quoteId={quoteId}",
+                arguments = listOf(navArgument("quoteId") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val quoteId = backStackEntry.arguments?.getString("quoteId")
+                CreateQuoteScreen(navController = navController, quoteId = quoteId)
+            }
+            composable(
+                route = Screen.CreateClient.route + "?clientId={clientId}",
+                arguments = listOf(navArgument("clientId") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val clientId = backStackEntry.arguments?.getString("clientId")
+                CreateClientScreen(navController = navController, clientId = clientId)
+            }
+            composable(
+                route = Screen.CreateProduct.route + "?productId={productId}",
+                arguments = listOf(navArgument("productId") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val productId = backStackEntry.arguments?.getString("productId")
+                CreateProductScreen(navController = navController, productId = productId)
+            }
         }
 
         if (isAiChatOpen) {

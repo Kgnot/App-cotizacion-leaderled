@@ -13,6 +13,7 @@ class AppSettings(context: Context) {
         const val KEY_TEMPLATE = "selected_template"
         const val TEMPLATE_CORPORATE = "corporate"
         const val TEMPLATE_MINIMALIST = "minimalist"
+        const val TEMPLATE_MODERN = "modern"
     }
 
     // Obtener la plantilla actual (por defecto, la corporativa)

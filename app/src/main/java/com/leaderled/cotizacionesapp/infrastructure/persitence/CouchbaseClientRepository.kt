@@ -51,4 +51,15 @@ class CouchbaseClientRepository(private val collection: Collection) : ClientRepo
         findAll()
             .filter { it.name.contains(query, ignoreCase = true) }
             .take(limit)
+
+    override fun delete(id: String) {
+        try {
+            val document = collection.getDocument(id) ?: return
+            collection.delete(document)
+            Log.d("CouchbaseClientRepository", "Cliente eliminado: $id")
+        } catch (e: Exception) {
+            Log.e("CouchbaseClientRepository", "Error eliminando cliente $id", e)
+            throw e
+        }
+    }
 }

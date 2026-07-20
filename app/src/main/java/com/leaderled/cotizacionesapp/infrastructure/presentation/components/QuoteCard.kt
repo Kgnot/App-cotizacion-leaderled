@@ -12,17 +12,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.leaderled.cotizacionesapp.domain.model.Quote
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.BrandGreen
-import com.leaderled.cotizacionesapp.infrastructure.presentation.theme.BrandGreenSoft
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * A single quote card. `isSelected` visually marks it (e.g. after the user
- * tapped "preview"), so when they come back to share, it's clear which one.
- */
+
 @Composable
 fun QuoteCard(
     quote: Quote,
@@ -35,10 +30,11 @@ fun QuoteCard(
     val dateFormat = remember(quote.id) { SimpleDateFormat("d MMM yyyy", locale) }
     val currencyFormat = remember(quote.id) { NumberFormat.getCurrencyInstance(locale) }
 
-    val containerColor = if (isSelected) BrandGreenSoft else MaterialTheme.colorScheme.surface
-    val border = if (isSelected) BorderStroke(1.5.dp, BrandGreen) else BorderStroke(
+    val colorScheme = MaterialTheme.colorScheme
+    val containerColor = if (isSelected) colorScheme.primaryContainer else colorScheme.surface
+    val border = if (isSelected) BorderStroke(1.5.dp, colorScheme.primary) else BorderStroke(
         1.dp,
-        MaterialTheme.colorScheme.outline
+        colorScheme.outline
     )
 
     Card(

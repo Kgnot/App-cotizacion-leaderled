@@ -26,9 +26,10 @@ import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AddedItemsList
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AutocompleteTextField
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.SectionCard // <- Importado desde components
-import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer // <- Importado desde core
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.SectionCard
+import com.leaderled.cotizacionesapp.infrastructure.presentation.core.LocalAppContainer
 import com.leaderled.cotizacionesapp.infrastructure.presentation.ui.PdfIntentLauncher
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.NumberFormat
 import java.util.Locale
@@ -37,14 +38,21 @@ private const val TAG = "CreateQuoteScreen"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateQuoteScreen(navController: NavHostController) {
+fun CreateQuoteScreen(navController: NavHostController, quoteId: String? = null) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
+    val isEditing = quoteId != null
+    //corutina
+    val coroutineScope = rememberCoroutineScope()
+
+
+    // Cargar cotización existente si estamos editando
+    val existingQuote = remember(quoteId) { quoteId?.let { container.getQuoteById(it) } }
 
     // Client state
-    var clientName by remember { mutableStateOf("") }
-    var clientNit by remember { mutableStateOf("") }
-    var clientAddress by remember { mutableStateOf("") }
+    var clientName by remember { mutableStateOf(existingQuote?.client?.name ?: "") }
+    var clientNit by remember { mutableStateOf(existingQuote?.client?.taxId ?: "") }
+    var clientAddress by remember { mutableStateOf(existingQuote?.client?.address ?: "") }
     var clientSuggestions by remember { mutableStateOf<List<Client>>(emptyList()) }
 
     // Product state
@@ -54,18 +62,40 @@ fun CreateQuoteScreen(navController: NavHostController) {
     var itemPrice by remember { mutableStateOf("") }
     var productSuggestions by remember { mutableStateOf<List<Product>>(emptyList()) }
 
-    val items = remember { mutableStateListOf<QuoteItem>() }
+    val items =
+        remember { mutableStateListOf<QuoteItem>().apply { existingQuote?.items?.let { addAll(it) } } }
 
     // Tax state
-    var discountApplies by remember { mutableStateOf(false) }
-    var discountValue by remember { mutableStateOf("0") }
-    var ivaApplies by remember { mutableStateOf(true) }
-    var ivaPercentage by remember { mutableStateOf("19") }
-    var withholdingApplies by remember { mutableStateOf(false) }
-    var withholdingPercentage by remember { mutableStateOf("2.5") }
+    var discountApplies by remember {
+        mutableStateOf(
+            existingQuote?.taxSettings?.discountApplies ?: false
+        )
+    }
+    var discountValue by remember {
+        mutableStateOf(
+            (existingQuote?.taxSettings?.discountValue ?: 0.0).toString()
+        )
+    }
+    var ivaApplies by remember { mutableStateOf(existingQuote?.taxSettings?.ivaApplies ?: true) }
+    var ivaPercentage by remember {
+        mutableStateOf(
+            (existingQuote?.taxSettings?.ivaPercentage ?: 19.0).toString()
+        )
+    }
+    var withholdingApplies by remember {
+        mutableStateOf(
+            existingQuote?.taxSettings?.withholdingApplies ?: false
+        )
+    }
+    var withholdingPercentage by remember {
+        mutableStateOf(
+            (existingQuote?.taxSettings?.withholdingPercentage ?: 2.5).toString()
+        )
+    }
 
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) } // Para mensaje de borrador guardado
     var generatedPdfFile by remember { mutableStateOf<File?>(null) }
 
     val locale = remember { Locale.Builder().setLanguage("es").setRegion("CO").build() }
@@ -94,11 +124,10 @@ fun CreateQuoteScreen(navController: NavHostController) {
         }
         isSaving = true
         errorMessage = null
+        statusMessage = null
 
         try {
             val client = container.resolveOrCreateClient(clientName, clientNit, clientAddress)
-
-            // 1. Creamos el objeto TaxSettings con los datos de la UI
             val taxSettings = TaxSettings(
                 discountApplies = discountApplies,
                 discountValue = discountValue.toDoubleOrNull() ?: 0.0,
@@ -108,23 +137,43 @@ fun CreateQuoteScreen(navController: NavHostController) {
                 withholdingPercentage = withholdingPercentage.toDoubleOrNull() ?: 2.5
             )
 
-            // 2. Pasamos el parámetro taxSettings a la llamada
-            val quote = container.createQuote(
-                client = client,
-                items = items.toList(),
-                status = status,
-                taxSettings = taxSettings
-            )
+            if (isEditing && existingQuote != null) {
+                // MODO EDICIÓN: Actualizar la cotización existente
+                val updatedQuote = existingQuote.copy(
+                    client = client,
+                    items = items.toList(),
+                    status = status,
+                    taxSettings = taxSettings
+                )
+                container.updateQuote(updatedQuote)
 
-            if (status == QuoteStatus.DRAFT) {
-                isSaving = false
-                navController.popBackStack()
-                return
-            }
+                if (status == QuoteStatus.DRAFT) {
+                    isSaving = false
+                    statusMessage = "Borrador actualizado correctamente"
+                    return
+                }
 
-            container.generateQuotePdf(quote) { file ->
-                isSaving = false
-                generatedPdfFile = file
+                // Si es FINAL, generamos PDF
+                container.generateQuotePdf(updatedQuote) { file ->
+                    isSaving = false
+                    generatedPdfFile = file
+                }
+            } else {
+                // MODO CREACIÓN: Crear nueva cotización
+                coroutineScope.launch {
+                    val quote = container.createQuote(client, items.toList(), status, taxSettings)
+                    if (status == QuoteStatus.DRAFT) {
+                        isSaving = false
+                        statusMessage = "Borrador guardado correctamente"
+                    }
+
+                    container.generateQuotePdf(quote) { file ->
+                        isSaving = false
+                        generatedPdfFile = file
+                    }
+                }
+
+
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save quote", e)
@@ -136,7 +185,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Nueva cotización") },
+                title = { Text(if (isEditing) "Editar cotización" else "Nueva cotización") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
@@ -218,7 +267,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
                                 enabled = !isSaving,
                                 onClick = { submitQuote(QuoteStatus.DRAFT) },
                                 modifier = Modifier.weight(1f),
-                            ) { Text("Borrador") }
+                            ) { Text(if (isEditing) "Actualizar borrador" else "Borrador") }
 
                             Button(
                                 enabled = !isSaving,
@@ -266,6 +315,15 @@ fun CreateQuoteScreen(navController: NavHostController) {
                         }
                     }
 
+                    // Mensajes de estado
+                    statusMessage?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                     errorMessage?.let {
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -286,6 +344,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // El resto de la UI (Secciones) permanece exactamente igual...
             SectionCard(title = "Cliente") {
                 AutocompleteTextField(
                     value = clientName,
@@ -329,8 +388,13 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     value = itemDescription,
                     onValueChange = { text ->
                         itemDescription = text
-                        productSuggestions =
-                            if (text.length >= 2) container.searchProducts(text) else emptyList()
+                        if (text.length >= 2) {
+                            coroutineScope.launch {
+                                productSuggestions = container.searchProducts(text)
+                            }
+                        } else {
+                            productSuggestions = emptyList()
+                        }
                     },
                     suggestions = productSuggestions,
                     suggestionLabel = { "${it.description} ${if (it.brand.isNotBlank()) "- ${it.brand}" else ""}" },
@@ -375,10 +439,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
                         val price = itemPrice.toDoubleOrNull() ?: 0.0
                         if (itemDescription.isNotBlank() && price > 0) {
                             items.add(QuoteItem(itemDescription, itemBrand, quantity, price))
-
-                            // Auto-guardar producto para futuras búsquedas TODO cambiar
                             container.resolveOrCreateProduct(itemDescription, itemBrand)
-
                             itemDescription = ""
                             itemBrand = ""
                             itemQuantity = "1"
@@ -391,9 +452,7 @@ fun CreateQuoteScreen(navController: NavHostController) {
                 ) { Text("Agregar producto") }
             }
 
-            // NUEVA SECCIÓN: Impuestos y Descuentos
             SectionCard(title = "Impuestos y Descuentos") {
-                // Descuento
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -414,7 +473,6 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     Spacer(Modifier.height(8.dp))
                 }
 
-                // IVA
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -435,7 +493,6 @@ fun CreateQuoteScreen(navController: NavHostController) {
                     Spacer(Modifier.height(8.dp))
                 }
 
-                // Retención en la fuente
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()

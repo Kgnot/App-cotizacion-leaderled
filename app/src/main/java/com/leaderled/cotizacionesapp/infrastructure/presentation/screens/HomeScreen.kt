@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -79,16 +80,18 @@ fun HomeScreen(navController: NavHostController) {
 
             Spacer(Modifier.height(28.dp))
 
-            // Componente extraído
             DashboardTopClients(stats = stats, currencyFormat = currencyFormat)
 
-            Spacer(Modifier.weight(1f))
+            // Espacio flexible antes del botón de configuración
+            Spacer(Modifier.height(40.dp))
 
             OutlinedButton(
                 onClick = { navController.navigate(Screen.Settings.route) },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Configuración de Plantillas PDF")
+                Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Configuración Avanzada")
             }
         }
     }

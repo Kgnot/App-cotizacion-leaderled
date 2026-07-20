@@ -1,8 +1,8 @@
 package com.leaderled.cotizacionesapp.infrastructure.persitence.mapper
 
+import com.couchbase.lite.MutableArray
 import com.couchbase.lite.MutableDocument
 import com.leaderled.cotizacionesapp.domain.model.Product
-
 
 object ProductDocumentMapper {
     private const val DOC_TYPE = "producto"
@@ -12,14 +12,37 @@ object ProductDocumentMapper {
             setString("tipo", DOC_TYPE)
             setString("descripcion", product.description)
             setString("marca", product.brand)
+            setString("fotoUrl", product.photoUrl)
+
+            // Stats nuevos
+            setInt("vecesCotizado", product.timesQuoted)
+            setDouble("precioMedio", product.averagePrice)
+
+            // Guardar embedding (Vector de IA)
+            val embeddingArray = MutableArray()
+            product.embedding.forEach { embeddingArray.addDouble(it) }
+            setArray("embedding", embeddingArray)
         }
 
     fun toDomain(fields: Map<String, Any?>): Product? {
         val id = fields["id"] as? String ?: return null
+
+        // Leer el array de Couchbase y convertirlo a List<Double> de forma segura
+        val embeddingList = (fields["embedding"] as? List<Any?>)?.mapNotNull {
+            (it as? Number)?.toDouble()
+        } ?: emptyList()
+
         return Product(
             id = id,
             description = fields["descripcion"] as? String ?: "",
             brand = fields["marca"] as? String ?: "",
+            photoUrl = fields["fotoUrl"] as? String ?: "",
+
+            // Stats nuevos
+            timesQuoted = (fields["vecesCotizado"] as? Number)?.toInt() ?: 0,
+            averagePrice = (fields["precioMedio"] as? Number)?.toDouble() ?: 0.0,
+
+            embedding = embeddingList
         )
     }
 

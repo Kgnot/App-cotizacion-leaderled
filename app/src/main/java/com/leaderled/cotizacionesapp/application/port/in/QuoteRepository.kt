@@ -7,4 +7,10 @@ interface QuoteRepository {
     fun save(quote: Quote)
     fun findAll(): List<Quote>
     fun countAll(): Int
+
+    fun delete(id: String)
+    fun searchByClient(query: String): List<Quote>
+
+    fun findById(id:String): Quote
+
 }

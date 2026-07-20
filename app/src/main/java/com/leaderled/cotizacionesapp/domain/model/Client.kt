@@ -11,4 +11,8 @@ data class Client(
     val phone: String = "",
     val address: String = "",
     val city: String = "",
+    val photoUrl: String = "",
+    // stats
+    val totalQuotes: Int = 0,
+    val approvedQuotes: Int = 0
 )

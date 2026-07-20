@@ -8,6 +8,7 @@ import com.leaderled.cotizacionesapp.domain.model.QuoteCalculator
 import com.leaderled.cotizacionesapp.infrastructure.di.AppSettings
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.CorporatePdfTemplate
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.MinimalistPdfTemplate
+import com.leaderled.cotizacionesapp.infrastructure.pdf.template.ModernPdfTemplate
 import com.leaderled.cotizacionesapp.infrastructure.pdf.template.PdfTemplate
 import java.io.File
 import java.io.FileOutputStream
@@ -31,7 +32,18 @@ class CanvasQuotePdfGenerator(
         val totals = QuoteCalculator.calculate(quote)
 
         val template: PdfTemplate = when (settings.getSelectedTemplate()) {
-            AppSettings.TEMPLATE_MINIMALIST -> MinimalistPdfTemplate(context, pageWidth.toFloat(), pageHeight.toFloat())
+            AppSettings.TEMPLATE_MINIMALIST -> MinimalistPdfTemplate(
+                context,
+                pageWidth.toFloat(),
+                pageHeight.toFloat()
+            )
+
+            AppSettings.TEMPLATE_MODERN -> ModernPdfTemplate(
+                context,
+                pageWidth.toFloat(),
+                pageHeight.toFloat()
+            )
+
             else -> CorporatePdfTemplate(context, pageWidth.toFloat(), pageHeight.toFloat())
         }
 

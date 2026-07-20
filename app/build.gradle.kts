@@ -4,6 +4,8 @@ import java.io.FileInputStream
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.dagger.hilt.android")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -85,4 +87,10 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
     // corutinas
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    // Hilt
+    implementation("com.google.dagger:hilt-android:2.52")
+    ksp("com.google.dagger:hilt-android-compiler:2.52")
+
+    // Si vas a inyectar en ViewModels (recomendado)
+    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 }

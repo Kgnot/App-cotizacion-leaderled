@@ -2,25 +2,24 @@ package com.leaderled.cotizacionesapp.infrastructure.presentation.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Fondos y Superficies (Manteniendo el tono cálido y paper-like que ya tenías)
-val BackgroundOffWhite = Color(0xFFF7F6F2)
-val SurfaceOffWhite = Color(0xFFFCFBF8)
-val SurfaceVariantSoft = Color(0xFFEDEAE3) // Para tarjetas o campos de texto resaltados
-val DividerSoft = Color(0xFFE3E1DA)
+// Fondos y Superficies (Limpieza visual)
+val BackgroundOffWhite = Color(0xFFF7F9F8) // Un blanco roto con un toque sutil de verde
+val SurfacePureWhite = Color(0xFFFFFFFF)   // Tarjetas y elementos flotantes
+val SurfaceVariantSoft = Color(0xFFE0E3E1) // Un gris claro neutro para inputs no seleccionados
 
 // Textos
-val TextCharcoal = Color(0xFF1C1B1F)
-val TextMutedCharcoal = Color(0xFF49454F)
+val TextCharcoal = Color(0xFF191C1B)       // Casi negro, pero suave
+val TextMutedCharcoal = Color(0xFF404845)  // Gris oscuro para texto secundario
 
-// Marca Principal (Verde LED más vibrante y moderno)
-val BrandGreen = Color(0xFF006B5E) // Un teal/verde más eléctrico y moderno
-val BrandGreenDark = Color(0xFF004D43)
-val BrandGreenSoft = Color(0xFFDCEAE6) // Fondo para chips o botones tonales
+// Marca Principal (Verde Esmeralda más vivo y moderno)
+val BrandGreen = Color(0xFF006B5E)         // Sigue siendo tu marca, pero actúa como base
+val BrandGreenDark = Color(0xFF003731)
+val BrandGreenSoft = Color(0xFFBEECD8)     // Un verde menta BRILLANTE para fondos de chips
 
-// Color de Acento (Luz / Energía) - Ideal para el botón "Generar Cotización"
-val AccentAmber = Color(0xFFD4930D)
-val AccentAmberDark = Color(0xFFA06B00)
-val AccentAmberSoft = Color(0xFFFCEFC4)
+// Color de Acento (Naranja/Dorado cálido que complementa el verde sin chocar)
+val AccentAmber = Color(0xFF8C5000)        // Ámbar oscuro para texto sobre fondos claros
+val AccentAmberDark = Color(0xFF4A2B00)
+val AccentAmberSoft = Color(0xFFFFDCC2)    // Un melocotón suave para fondos de acento
 
 // Colores de sistema
 val ErrorRed = Color(0xFFBA1A1A)

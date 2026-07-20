@@ -6,7 +6,6 @@ sealed class Screen(val route: String) {
     data object Quotes : Screen("quotes")
     data object Clients : Screen("clients")
     data object Products : Screen("products")
-
     data object Settings : Screen("settings")
 
     //    extra

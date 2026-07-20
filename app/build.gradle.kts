@@ -101,4 +101,6 @@ dependencies {
 
     //  inyectar en view models
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+    // para almacenamiento
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
 }

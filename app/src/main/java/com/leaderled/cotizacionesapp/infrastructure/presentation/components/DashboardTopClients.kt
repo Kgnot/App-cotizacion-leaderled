@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.leaderled.cotizacionesapp.domain.model.ClientStats
@@ -22,10 +21,16 @@ fun DashboardTopClients(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(20.dp), // Esquinas un poco más redondeadas para el estilo Bento
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface // Blanco puro
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant // Borde sutil gris
+        )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 "Top Clientes",
                 style = MaterialTheme.typography.titleMedium,
@@ -35,16 +40,16 @@ fun DashboardTopClients(
             Text(
                 "Quienes generan más ingresos",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
 
             if (stats.isEmpty()) {
                 Text(
                     "Las cotizaciones generadas aparecerán aquí.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 val maxRevenue = stats.maxOf { it.totalRevenue }.coerceAtLeast(1.0)
@@ -55,18 +60,27 @@ fun DashboardTopClients(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Circulo del ranking
+                        // Circulo del ranking (Usando los colores Container de tu nuevo tema)
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
-                                .background(if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)),
+                                .background(
+                                    if (index == 0) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.secondaryContainer
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("${index + 1}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                "${index + 1}",
+                                color = if (index == 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSecondaryContainer,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
 
                         Spacer(Modifier.width(12.dp))
@@ -75,36 +89,44 @@ fun DashboardTopClients(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     stat.clientName,
                                     fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1
                                 )
-                                Text("${stat.quoteCount} cotiz.", style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    "${stat.quoteCount} cotiz.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
 
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(6.dp))
 
+                            // Fondo de la barra (Gris sutil)
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                             ) {
+                                // Relleno de la barra (Verde esmeralda de tu marca)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
                                         .fillMaxWidth(barFraction)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f - (index * 0.1f)))
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(MaterialTheme.colorScheme.primary)
                                 )
                             }
 
-                            Spacer(Modifier.height(2.dp))
+                            Spacer(Modifier.height(4.dp))
 
                             Text(
                                 currencyFormat.format(stat.totalRevenue),
@@ -115,7 +137,10 @@ fun DashboardTopClients(
                         }
                     }
                     if (index < stats.size - 1) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
                     }
                 }
             }

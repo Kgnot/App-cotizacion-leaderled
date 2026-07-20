@@ -106,18 +106,32 @@ class ModernPdfTemplate(
 
     override fun drawClientInfo(canvas: Canvas, quote: Quote, startY: Float): Float {
         var y = startY
-        canvas.drawRect(margin, y, margin + 3f, y + 34f, accentBarPaint) // small tick mark, echoes the side bar
-        canvas.drawText("CLIENTE", margin + 10f, y + 10f, labelPaint)
-        canvas.drawText(quote.client.name, margin + 10f, y + 22f, bodyBoldPaint)
+        val client = quote.client
 
-        val details = listOfNotNull(
-            quote.client.taxId.takeIf { it.isNotBlank() }?.let { "NIT $it" },
-            quote.client.contactPerson.takeIf { it.isNotBlank() },
-            quote.client.city.takeIf { it.isNotBlank() },
+        // Alto del tick de acento y del bloque: 2 líneas si hay datos de contacto, 1 si no.
+        val contactDetails = listOfNotNull(
+            client.phone.takeIf { it.isNotBlank() }?.let { "Tel. $it" },
+            client.email.takeIf { it.isNotBlank() },
+            client.address.takeIf { it.isNotBlank() },
         ).joinToString("   ·   ")
-        canvas.drawText(details, margin + 10f, y + 33f, smallGrayPaint)
+        val blockHeight = if (contactDetails.isNotBlank()) 44f else 34f
 
-        y += 44f
+        canvas.drawRect(margin, y, margin + 3f, y + blockHeight, accentBarPaint) // small tick mark, echoes the side bar
+        canvas.drawText("CLIENTE", margin + 10f, y + 10f, labelPaint)
+        canvas.drawText(client.name, margin + 10f, y + 22f, bodyBoldPaint)
+
+        val identityDetails = listOfNotNull(
+            client.taxId.takeIf { it.isNotBlank() }?.let { "NIT $it" },
+            client.contactPerson.takeIf { it.isNotBlank() },
+            client.city.takeIf { it.isNotBlank() },
+        ).joinToString("   ·   ")
+        canvas.drawText(identityDetails, margin + 10f, y + 33f, smallGrayPaint)
+
+        if (contactDetails.isNotBlank()) {
+            canvas.drawText(contactDetails, margin + 10f, y + 44f, smallGrayPaint)
+        }
+
+        y += blockHeight
         canvas.drawLine(margin, y, contentRight, y, thinLinePaint)
         return y + 10f
     }

@@ -4,17 +4,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.*
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -22,12 +22,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavHostController
 import com.leaderled.cotizacionesapp.infrastructure.di.view_model.HomeViewModel
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.AppLogo
+import com.leaderled.cotizacionesapp.infrastructure.di.view_model.ProfileViewModel
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.DashboardTopClients
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.HomeActionButton
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.HomeActionEmphasis
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.StatCarouselItem
-import com.leaderled.cotizacionesapp.infrastructure.presentation.components.StatsCarousel
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.HomeTopBar
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.MoreSheet
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.ProfileSheet
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.QuoteHeroCard
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.StatMiniCardData
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.StatMiniCardRow
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.TopClientItem
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.TrendRange
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.defaultMoreSheetItems
+import com.leaderled.cotizacionesapp.infrastructure.presentation.components.home.profileAvatarColors
 import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
 import java.text.NumberFormat
 import java.util.Locale
@@ -36,47 +42,43 @@ import java.util.Locale
 fun HomeScreen(
     navController: NavHostController,
     viewModel: HomeViewModel = hiltViewModel(),
+    profileViewModel: ProfileViewModel = hiltViewModel()
 ) {
     val locale = remember { Locale.Builder().setLanguage("es").setRegion("CO").build() }
     val currencyFormat = remember { NumberFormat.getCurrencyInstance(locale) }
+    // leemos los datos del datastore
+    val profileName by profileViewModel.profileName.collectAsState()
+    val profileColorIndex by profileViewModel.profileColorIndex.collectAsState()
+    val profileColor =
+        profileAvatarColors.getOrElse(profileColorIndex) { profileAvatarColors.first() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refresh() // Vuelve a leer la base de datos
+                viewModel.refresh()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val carouselItems = remember(viewModel.stats) {
-        listOf(
-            StatCarouselItem(
-                icon = Icons.Default.People,
-                label = "Clientes",
-                value = "${viewModel.stats.size}",
-                subtitle = "Con cotizaciones registradas",
-                accentColor = Color(0xFF1565C0),
-            ),
-            StatCarouselItem(
-                icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                label = "Cotizaciones totales",
-                value = "${viewModel.stats.sumOf { it.quoteCount }}",
-                subtitle = "Todas las cotizadas",
-                accentColor = Color(0xFF6A1B9A),
-            ),
-            StatCarouselItem(
-                icon = Icons.Default.CheckCircle,
-                label = "Total precio cotizaciones",
-                value = currencyFormat.format(viewModel.stats.sumOf { it.totalRevenue }),
-                subtitle = "Acumulado histórico",
-                accentColor = Color(0xFF2E7D32),
-            ),
-        )
+    // Estados de UI local
+    var selectedRange by remember { mutableStateOf(TrendRange.MONTH) }
+    var showMoreSheet by remember { mutableStateOf(false) }
+    var showProfileSheet by remember { mutableStateOf(false) }
+
+
+    val topClients = remember(viewModel.stats) {
+        viewModel.stats
+            .sortedByDescending { it.totalRevenue }
+            .take(4)
+            .map {
+                TopClientItem(
+                    name = it.clientName,
+                    formattedAmount = currencyFormat.format(it.totalRevenue)
+                )
+            }
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -84,70 +86,76 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 20.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text("Hola", style = MaterialTheme.typography.headlineSmall)
-                    Text("¿Qué necesitas hacer hoy?", style = MaterialTheme.typography.bodyMedium)
-                }
-                AppLogo()
-            }
+            HomeTopBar(
+                userName = profileName.ifBlank { null },
+                userInitials = profileName.take(1).ifBlank { "?" }.uppercase(),
+                avatarColor = profileColor,
+                onMenuClick = { navController.navigate(Screen.Settings.route) },
+                onUserClick = { showProfileSheet = true },
+            )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
-            StatsCarousel(items = carouselItems, modifier = Modifier.fillMaxWidth())
-
-            Spacer(Modifier.height(24.dp))
-
-            HomeActionButton(
-                label = "Cotizaciones",
-                icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                emphasis = HomeActionEmphasis.PRIMARY,
-                onClick = { navController.navigate(Screen.Quotes.route) },
-                modifier = Modifier.fillMaxWidth(),
+            QuoteHeroCard(
+                monthlyLabel = "Cotizaciones este mes",
+                monthlyTotal = "${viewModel.trendData.lastOrNull()?.toInt() ?: 0}",
+                trendData = viewModel.trendData,
+                selectedRange = selectedRange,
+                onRangeSelected = { selectedRange = it },
+                onNewQuoteClick = { navController.navigate(Screen.Quotes.route) },
             )
 
             Spacer(Modifier.height(14.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                HomeActionButton(
-                    label = "Clientes",
-                    icon = Icons.Default.People,
-                    emphasis = HomeActionEmphasis.SECONDARY,
-                    onClick = { navController.navigate(Screen.Clients.route) },
-                    modifier = Modifier.weight(1f),
-                )
-                HomeActionButton(
-                    label = "Productos",
-                    icon = Icons.Default.Inventory2,
-                    emphasis = HomeActionEmphasis.SECONDARY,
-                    onClick = { navController.navigate(Screen.Products.route) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            StatMiniCardRow(
+                items = listOf(
+                    StatMiniCardData(Icons.Default.People, "Clientes", "${viewModel.totalClients}"),
+                    StatMiniCardData(
+                        Icons.Default.Inventory2,
+                        "Productos",
+                        "${viewModel.totalProducts}"
+                    ),
+                ),
+            )
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(14.dp))
 
-            DashboardTopClients(stats = viewModel.stats, currencyFormat = currencyFormat)
 
-            Spacer(Modifier.height(40.dp))
+            DashboardTopClients(
+                stats = viewModel.stats,
+                currencyFormat = currencyFormat
+            )
 
-            OutlinedButton(
-                onClick = { navController.navigate(Screen.Settings.route) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    Icons.Default.Settings,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("Configuración Avanzada")
-            }
+            Spacer(Modifier.height(20.dp))
         }
+    }
+
+    if (showMoreSheet) {
+        MoreSheet(
+            items = defaultMoreSheetItems,
+            onItemClick = { showMoreSheet = false },
+            onDismiss = { showMoreSheet = false },
+        )
+    }
+
+    if (showProfileSheet) {
+        // Pasamos los estados iniciales locales para que el Sheet no parpadee al escribir
+        var tempName by remember { mutableStateOf(profileName) }
+        var tempColor by remember { mutableStateOf(profileColor) }
+
+        ProfileSheet(
+            name = tempName,
+            selectedColor = tempColor,
+            onNameChange = { tempName = it },
+            onColorSelected = { tempColor = it },
+            onSave = {
+                /// guardamos en el dispositivo
+                profileViewModel.saveProfile(tempName, profileAvatarColors.indexOf(tempColor))
+                showProfileSheet = false
+            },
+            onDismiss = { showProfileSheet = false },
+        )
     }
 }

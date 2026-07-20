@@ -8,41 +8,41 @@ import androidx.compose.ui.graphics.Color
 private val AppColorScheme = lightColorScheme(
     // Primarios (Tu marca Verde)
     primary = BrandGreen,
-    onPrimary = SurfaceOffWhite, // Texto sobre botones verdes
-    primaryContainer = BrandGreenSoft, // Fondo de chips o tabs seleccionados
-    onPrimaryContainer = BrandGreenDark, // Texto dentro de containers suaves
+    onPrimary = Color.White, // Texto blanco sobre botones verdes
+    primaryContainer = BrandGreenSoft, // Fondo verde menta brillante
+    onPrimaryContainer = BrandGreenDark, // Texto verde oscuro sobre el fondo menta
 
-    // Secundarios (Tus grises de texto)
+    // Secundarios (Grises de texto)
     secondary = TextMutedCharcoal,
-    onSecondary = SurfaceOffWhite,
+    onSecondary = Color.White,
     secondaryContainer = SurfaceVariantSoft,
     onSecondaryContainer = TextCharcoal,
 
     // Terciario (El ámbar de Luz/Acción)
     tertiary = AccentAmber,
-    onTertiary = SurfaceOffWhite,
-    tertiaryContainer = AccentAmberSoft,
-    onTertiaryContainer = AccentAmberDark,
+    onTertiary = Color.White,
+    tertiaryContainer = AccentAmberSoft, // Fondo melocotón suave
+    onTertiaryContainer = AccentAmberDark, // Texto marrón anaranjado
 
     // Fondos y Superficies
-    background = BackgroundOffWhite,
+    background = BackgroundOffWhite, // El fondo general sutil
     onBackground = TextCharcoal,
-    surface = SurfaceOffWhite,
+    surface = SurfacePureWhite, // Las tarjetas brillantes
     onSurface = TextCharcoal,
-    surfaceVariant = SurfaceVariantSoft, // Importante: Fondo de TextFields y Cards
-    onSurfaceVariant = TextMutedCharcoal, // Labels e iconos secundarios
+    surfaceVariant = SurfaceVariantSoft, // Fondo de TextFields y Cards desactivadas
+    onSurfaceVariant = TextMutedCharcoal,
 
-    // Bordes y Outlines (Importante para TextFields y Dividers)
-    outline = DividerSoft,
-    outlineVariant = SurfaceVariantSoft,
+    // Bordes y Outlines (Importante para TextFields)
+    outline = Color(0xFF6F7975), // Borde gris medio
+    outlineVariant = Color(0xFFBFC9C5), // Borde muy claro
 
     // Errores
     error = ErrorRed,
-    onError = SurfaceOffWhite,
+    onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
 
-    // Inversos (Para Snackbars o elementos puntuales)
+    // Inversos (Para Snackbars)
     inverseSurface = TextCharcoal,
     inverseOnSurface = BackgroundOffWhite,
     inversePrimary = BrandGreenSoft,

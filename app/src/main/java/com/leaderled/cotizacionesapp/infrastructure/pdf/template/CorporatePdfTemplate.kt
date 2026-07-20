@@ -123,6 +123,7 @@ class CorporatePdfTemplate(
             client.taxId.takeIf { it.isNotBlank() }?.let { "NIT" to it },
             client.phone.takeIf { it.isNotBlank() }?.let { "TELÉFONO" to it },
             client.email.takeIf { it.isNotBlank() }?.let { "E-MAIL" to it },
+            client.address.takeIf { it.isNotBlank() }?.let { "DIRECCIÓN" to it },
             client.city.takeIf { it.isNotBlank() }?.let { "CIUDAD" to it },
         )
 

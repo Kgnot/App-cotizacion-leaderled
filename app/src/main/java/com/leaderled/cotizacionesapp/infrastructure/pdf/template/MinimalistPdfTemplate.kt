@@ -114,16 +114,30 @@ class MinimalistPdfTemplate(
 
     override fun drawClientInfo(canvas: Canvas, quote: Quote, startY: Float): Float {
         var y = startY
+        val client = quote.client
         canvas.drawText("CLIENTE", margin, y, labelPaint); y += 12f
-        canvas.drawText(quote.client.name, margin, y, bodyBoldPaint); y += 12f
+        canvas.drawText(client.name, margin, y, bodyBoldPaint); y += 12f
 
-        val details = listOfNotNull(
-            quote.client.taxId.takeIf { it.isNotBlank() }?.let { "NIT: $it" },
-            quote.client.contactPerson.takeIf { it.isNotBlank() },
-            quote.client.city.takeIf { it.isNotBlank() }
+        // Primera línea: identificación del cliente. Solo entran los campos que traigan dato.
+        val identityDetails = listOfNotNull(
+            client.taxId.takeIf { it.isNotBlank() }?.let { "NIT: $it" },
+            client.contactPerson.takeIf { it.isNotBlank() },
+            client.city.takeIf { it.isNotBlank() }
         ).joinToString("  •  ")
+        if (identityDetails.isNotBlank()) {
+            canvas.drawText(identityDetails, margin, y, subtitlePaint); y += 12f
+        }
 
-        canvas.drawText(details, margin, y, subtitlePaint); y += 12f
+        // Segunda línea: contacto. Se omite por completo si el cliente no tiene ninguno de estos datos.
+        val contactDetails = listOfNotNull(
+            client.phone.takeIf { it.isNotBlank() }?.let { "Tel: $it" },
+            client.email.takeIf { it.isNotBlank() },
+            client.address.takeIf { it.isNotBlank() }
+        ).joinToString("  •  ")
+        if (contactDetails.isNotBlank()) {
+            canvas.drawText(contactDetails, margin, y, subtitlePaint); y += 12f
+        }
+
         canvas.drawLine(margin, y, contentRight, y, thinLinePaint)
         return y + 10f
     }

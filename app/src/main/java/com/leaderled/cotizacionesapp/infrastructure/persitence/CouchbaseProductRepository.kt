@@ -21,7 +21,11 @@ class CouchbaseProductRepository @Inject constructor(
 
     override fun save(product: Product) {
         try {
-            collection.save(ProductDocumentMapper.toDocument(product))
+            val normalizedProduct = product.copy(
+                description = product.description.trim().uppercase(),
+                brand = product.brand.trim().uppercase()
+            )
+            collection.save(ProductDocumentMapper.toDocument(normalizedProduct))
         } catch (e: Exception) {
             Log.e("CouchbaseProductRepository", "Failed to save product ${product.id}", e)
             throw e
@@ -83,7 +87,6 @@ class CouchbaseProductRepository @Inject constructor(
                 Expression.property("tipo")
                     .equalTo(Expression.string(ProductDocumentMapper.documentType()))
                     .and(
-                        //
                         Function.lower(Expression.property("descripcion"))
                             .equalTo(Expression.string(description.trim().lowercase()))
                     )

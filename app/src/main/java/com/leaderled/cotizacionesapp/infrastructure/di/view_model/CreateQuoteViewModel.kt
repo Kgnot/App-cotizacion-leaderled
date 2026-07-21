@@ -8,13 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
 import com.leaderled.cotizacionesapp.application.usecase.CreateQuoteUseCase
 import com.leaderled.cotizacionesapp.application.usecase.GenerateQuotePdfUseCase
+import com.leaderled.cotizacionesapp.application.usecase.GetQuoteByIdUseCase
 import com.leaderled.cotizacionesapp.application.usecase.ResolveOrCreateClientUseCase
-import com.leaderled.cotizacionesapp.application.usecase.ResolveOrCreateProductUseCase
 import com.leaderled.cotizacionesapp.application.usecase.SearchClientsUseCase
 import com.leaderled.cotizacionesapp.application.usecase.SearchProductsUseCase
+import com.leaderled.cotizacionesapp.application.usecase.UpdateQuoteUseCase
 import com.leaderled.cotizacionesapp.domain.model.Client
 import com.leaderled.cotizacionesapp.domain.model.Product
 import com.leaderled.cotizacionesapp.domain.model.Quote
@@ -30,9 +30,9 @@ private const val TAG = "CreateQuoteViewModel"
 
 @HiltViewModel
 class CreateQuoteViewModel @Inject constructor(
-    private val quoteRepository: QuoteRepository,
+    private val getQuoteById: GetQuoteByIdUseCase,
+    private val updateQuote: UpdateQuoteUseCase,
     private val resolveOrCreateClient: ResolveOrCreateClientUseCase,
-    private val resolveOrCreateProduct: ResolveOrCreateProductUseCase,
     private val searchClients: SearchClientsUseCase,
     private val searchProducts: SearchProductsUseCase,
     private val createQuote: CreateQuoteUseCase,
@@ -43,8 +43,10 @@ class CreateQuoteViewModel @Inject constructor(
     private val quoteId: String? = savedStateHandle["quoteId"]
     val isEditing: Boolean = quoteId != null
 
-    private val existingQuote: Quote? = quoteId?.let { quoteRepository.findById(it) }
+    // Usamos el caso de uso para cargar la cotización existente
+    private val existingQuote: Quote? = quoteId?.let { getQuoteById(it) }
 
+    // ... (todas tus variables de estado se quedan exactamente igual) ...
     // --- Cliente ---
     var clientName by mutableStateOf(existingQuote?.client?.name ?: "")
         private set
@@ -53,7 +55,7 @@ class CreateQuoteViewModel @Inject constructor(
     var clientSuggestions by mutableStateOf<List<Client>>(emptyList())
         private set
 
-    // --- Producto en edición (el formulario de "agregar") ---
+    // --- Producto en edición ---
     var itemDescription by mutableStateOf("")
         private set
     var itemBrand by mutableStateOf("")
@@ -68,19 +70,11 @@ class CreateQuoteViewModel @Inject constructor(
 
     // --- Impuestos ---
     var discountApplies by mutableStateOf(existingQuote?.taxSettings?.discountApplies ?: false)
-    var discountValue by mutableStateOf(
-        (existingQuote?.taxSettings?.discountValue ?: 0.0).toString()
-    )
+    var discountValue by mutableStateOf((existingQuote?.taxSettings?.discountValue ?: 0.0).toString())
     var ivaApplies by mutableStateOf(existingQuote?.taxSettings?.ivaApplies ?: true)
-    var ivaPercentage by mutableStateOf(
-        (existingQuote?.taxSettings?.ivaPercentage ?: 19.0).toString()
-    )
-    var withholdingApplies by mutableStateOf(
-        existingQuote?.taxSettings?.withholdingApplies ?: false
-    )
-    var withholdingPercentage by mutableStateOf(
-        (existingQuote?.taxSettings?.withholdingPercentage ?: 2.5).toString()
-    )
+    var ivaPercentage by mutableStateOf((existingQuote?.taxSettings?.ivaPercentage ?: 19.0).toString())
+    var withholdingApplies by mutableStateOf(existingQuote?.taxSettings?.withholdingApplies ?: false)
+    var withholdingPercentage by mutableStateOf((existingQuote?.taxSettings?.withholdingPercentage ?: 2.5).toString())
 
     // --- Estado de UI ---
     var isSaving by mutableStateOf(false)
@@ -94,20 +88,13 @@ class CreateQuoteViewModel @Inject constructor(
 
     // --- Cálculos derivados ---
     val subtotal: Double get() = items.sumOf { it.lineTotal }
-    val discountAmt: Double
-        get() = if (discountApplies) subtotal * ((discountValue.toDoubleOrNull()
-            ?: 0.0) / 100.0) else 0.0
+    val discountAmt: Double get() = if (discountApplies) subtotal * ((discountValue.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
     val baseForTaxes: Double get() = subtotal - discountAmt
-    val ivaAmt: Double
-        get() = if (ivaApplies) baseForTaxes * ((ivaPercentage.toDoubleOrNull()
-            ?: 0.0) / 100.0) else 0.0
-    val withholdingAmt: Double
-        get() = if (withholdingApplies) baseForTaxes * ((withholdingPercentage.toDoubleOrNull()
-            ?: 0.0) / 100.0) else 0.0
+    val ivaAmt: Double get() = if (ivaApplies) baseForTaxes * ((ivaPercentage.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
+    val withholdingAmt: Double get() = if (withholdingApplies) baseForTaxes * ((withholdingPercentage.toDoubleOrNull() ?: 0.0) / 100.0) else 0.0
     val grandTotal: Double get() = baseForTaxes + ivaAmt - withholdingAmt
 
     // --- Handlers de input ---
-
     fun onClientNameChange(text: String) {
         clientName = text
         clientSuggestions = if (text.length >= 2) searchClients(text) else emptyList()
@@ -121,19 +108,17 @@ class CreateQuoteViewModel @Inject constructor(
     }
 
     fun onItemDescriptionChange(text: String) {
-        itemDescription = text
+        itemDescription = text.uppercase()
         if (text.length >= 2) {
-            viewModelScope.launch {
-                productSuggestions = searchProducts(text)
-            }
+            viewModelScope.launch { productSuggestions = searchProducts(text) }
         } else {
             productSuggestions = emptyList()
         }
     }
 
     fun onProductSuggestionSelected(selected: Product) {
-        itemDescription = selected.description
-        itemBrand = selected.brand
+        itemDescription = selected.description.uppercase()
+        itemBrand = selected.brand.uppercase()
         productSuggestions = emptyList()
     }
 
@@ -141,8 +126,9 @@ class CreateQuoteViewModel @Inject constructor(
         val quantity = itemQuantity.toIntOrNull() ?: 1
         val price = itemPrice.toDoubleOrNull() ?: 0.0
         if (itemDescription.isNotBlank() && price > 0) {
-            items.add(QuoteItem(itemDescription, itemBrand, quantity, price))
-            resolveOrCreateProduct(itemDescription, itemBrand)
+            val cleanDesc = itemDescription.trim().uppercase()
+            val cleanBrand = itemBrand.trim().uppercase()
+            items.add(QuoteItem(cleanDesc, cleanBrand, quantity, price))
             itemDescription = ""
             itemBrand = ""
             itemQuantity = "1"
@@ -157,7 +143,6 @@ class CreateQuoteViewModel @Inject constructor(
     }
 
     // --- Guardado ---
-
     fun submitQuote(status: QuoteStatus) {
         if (clientName.isBlank()) {
             errorMessage = "Ingresa el nombre del cliente"
@@ -167,46 +152,50 @@ class CreateQuoteViewModel @Inject constructor(
             errorMessage = "Agrega al menos un producto"
             return
         }
+
         isSaving = true
         errorMessage = null
         statusMessage = null
 
-        try {
-            val client = resolveOrCreateClient(clientName, clientNit, clientAddress)
-            val taxSettings = TaxSettings(
-                discountApplies = discountApplies,
-                discountValue = discountValue.toDoubleOrNull() ?: 0.0,
-                ivaApplies = ivaApplies,
-                ivaPercentage = ivaPercentage.toDoubleOrNull() ?: 19.0,
-                withholdingApplies = withholdingApplies,
-                withholdingPercentage = withholdingPercentage.toDoubleOrNull() ?: 2.5
-            )
-
-            if (isEditing && existingQuote != null) {
-                val updatedQuote = existingQuote.copy(
-                    client = client,
-                    items = items.toList(),
-                    status = status,
-                    taxSettings = taxSettings
+        viewModelScope.launch {
+            try {
+                val client = resolveOrCreateClient(clientName, clientNit, clientAddress)
+                val taxSettings = TaxSettings(
+                    discountApplies = discountApplies,
+                    discountValue = discountValue.toDoubleOrNull() ?: 0.0,
+                    ivaApplies = ivaApplies,
+                    ivaPercentage = ivaPercentage.toDoubleOrNull() ?: 19.0,
+                    withholdingApplies = withholdingApplies,
+                    withholdingPercentage = withholdingPercentage.toDoubleOrNull() ?: 2.5
                 )
-                quoteRepository.save(updatedQuote)
 
-                if (status == QuoteStatus.DRAFT) {
-                    isSaving = false
-                    statusMessage = "Borrador actualizado correctamente"
-                    return
-                }
+                if (isEditing && existingQuote != null) {
+                    // Usamos el caso de uso de Actualizar
+                    val updatedQuote = existingQuote.copy(
+                        client = client,
+                        items = items.toList(),
+                        status = status,
+                        taxSettings = taxSettings
+                    )
+                    val savedQuote = updateQuote(updatedQuote)
 
-                generateQuotePdf(updatedQuote) { file ->
-                    isSaving = false
-                    generatedPdfFile = file
-                }
-            } else {
-                viewModelScope.launch {
+                    if (status == QuoteStatus.DRAFT) {
+                        isSaving = false
+                        statusMessage = "Borrador actualizado correctamente"
+                        return@launch
+                    }
+
+                    generateQuotePdf(savedQuote) { file ->
+                        isSaving = false
+                        generatedPdfFile = file
+                    }
+                } else {
+                    // usamos el caso de uso de Crear
                     val quote = createQuote(client, items.toList(), status, taxSettings)
                     if (status == QuoteStatus.DRAFT) {
                         isSaving = false
                         statusMessage = "Borrador guardado correctamente"
+                        return@launch
                     }
 
                     generateQuotePdf(quote) { file ->
@@ -214,11 +203,11 @@ class CreateQuoteViewModel @Inject constructor(
                         generatedPdfFile = file
                     }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save quote", e)
+                isSaving = false
+                errorMessage = "No se pudo guardar la cotización: ${e.message}"
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to save quote", e)
-            isSaving = false
-            errorMessage = "No se pudo guardar la cotización: ${e.message}"
         }
     }
 }

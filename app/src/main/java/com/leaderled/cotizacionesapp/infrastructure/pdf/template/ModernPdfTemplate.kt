@@ -213,14 +213,19 @@ class ModernPdfTemplate(
         return maxOf(y, boxY)
     }
 
-    override fun drawConditions(canvas: Canvas, startY: Float): Float {
+    override fun drawConditions(canvas: Canvas, quote: Quote, startY: Float): Float {
+        val conditions = quote.conditions
+        val parts = listOfNotNull(
+            conditions.paymentConditions.takeIf { it.isNotBlank() }?.let { "Pago: $it" },
+            conditions.offerValidity.takeIf { it.isNotBlank() }?.let { "Validez: $it" },
+            conditions.deliveryTime.takeIf { it.isNotBlank() }?.let { "Entrega: $it" },
+        )
+        if (parts.isEmpty()) return startY
+
         var y = startY + 16f
         canvas.drawLine(margin, y, contentRight, y, thinLinePaint)
         y += 12f
-        canvas.drawText(
-            "Pago: ${CompanyConfig.PAYMENT_CONDITIONS}    Validez: ${CompanyConfig.OFFER_VALIDITY}    Entrega: ${CompanyConfig.DELIVERY_TIME}",
-            margin, y, smallGrayPaint
-        )
+        canvas.drawText(parts.joinToString("    "), margin, y, smallGrayPaint)
         return y + 14f
     }
 

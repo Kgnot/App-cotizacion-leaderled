@@ -244,16 +244,18 @@ class CorporatePdfTemplate(
         return y
     }
 
-    override fun drawConditions(canvas: Canvas, startY: Float): Float {
+    override fun drawConditions(canvas: Canvas, quote: Quote, startY: Float): Float {
         var y = startY + 14f
         val labelColWidth = 110f
         val rowHeight = 14f
 
-        val rows = listOf(
-            "Condiciones de pago" to CompanyConfig.PAYMENT_CONDITIONS,
-            "Validez de la oferta" to CompanyConfig.OFFER_VALIDITY,
-            "Tiempo de entrega" to CompanyConfig.DELIVERY_TIME,
+        val conditions = quote.conditions
+        val rows = listOfNotNull(
+            conditions.paymentConditions.takeIf { it.isNotBlank() }?.let { "Condiciones de pago" to it },
+            conditions.offerValidity.takeIf { it.isNotBlank() }?.let { "Validez de la oferta" to it },
+            conditions.deliveryTime.takeIf { it.isNotBlank() }?.let { "Tiempo de entrega" to it },
         )
+        if (rows.isEmpty()) return startY // sin condiciones digitadas: no se dibuja la caja
 
         val boxWidth = 320f
         canvas.drawRect(margin, y, margin + boxWidth, y + rowHeight * rows.size, borderPaint)

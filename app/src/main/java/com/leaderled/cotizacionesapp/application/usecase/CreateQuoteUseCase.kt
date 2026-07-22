@@ -12,6 +12,7 @@ import com.leaderled.cotizacionesapp.domain.services.QuoteCalculator
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
+import com.leaderled.cotizacionesapp.domain.services.QuoteConditions
 import javax.inject.Inject
 
 class CreateQuoteUseCase @Inject constructor(
@@ -25,7 +26,8 @@ class CreateQuoteUseCase @Inject constructor(
         client: Client,
         items: List<QuoteItem>,
         status: QuoteStatus,
-        taxSettings: TaxSettings
+        taxSettings: TaxSettings,
+        conditions: QuoteConditions = QuoteConditions()
     ): Quote {
 
         items.forEach { item ->
@@ -41,6 +43,7 @@ class CreateQuoteUseCase @Inject constructor(
             number = "COT-${count + 1}",
             status = status,
             taxSettings = taxSettings,
+            conditions = conditions,
             total = total.total
         )
 

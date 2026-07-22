@@ -21,6 +21,7 @@ import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
+import com.leaderled.cotizacionesapp.domain.services.QuoteConditions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -46,7 +47,6 @@ class CreateQuoteViewModel @Inject constructor(
     // Usamos el caso de uso para cargar la cotización existente
     private val existingQuote: Quote? = quoteId?.let { getQuoteById(it) }
 
-    // ... (todas tus variables de estado se quedan exactamente igual) ...
     // --- Cliente ---
     var clientName by mutableStateOf(existingQuote?.client?.name ?: "")
         private set
@@ -75,6 +75,11 @@ class CreateQuoteViewModel @Inject constructor(
     var ivaPercentage by mutableStateOf((existingQuote?.taxSettings?.ivaPercentage ?: 19.0).toString())
     var withholdingApplies by mutableStateOf(existingQuote?.taxSettings?.withholdingApplies ?: false)
     var withholdingPercentage by mutableStateOf((existingQuote?.taxSettings?.withholdingPercentage ?: 2.5).toString())
+
+    // --- Condiciones comerciales (opcionales; si quedan vacías, no salen en el PDF) ---
+    var paymentConditions by mutableStateOf(existingQuote?.conditions?.paymentConditions ?: "")
+    var offerValidity by mutableStateOf(existingQuote?.conditions?.offerValidity ?: "")
+    var deliveryTime by mutableStateOf(existingQuote?.conditions?.deliveryTime ?: "")
 
     // --- Estado de UI ---
     var isSaving by mutableStateOf(false)
@@ -168,6 +173,11 @@ class CreateQuoteViewModel @Inject constructor(
                     withholdingApplies = withholdingApplies,
                     withholdingPercentage = withholdingPercentage.toDoubleOrNull() ?: 2.5
                 )
+                val conditions = QuoteConditions(
+                    paymentConditions = paymentConditions.trim(),
+                    offerValidity = offerValidity.trim(),
+                    deliveryTime = deliveryTime.trim()
+                )
 
                 if (isEditing && existingQuote != null) {
                     // Usamos el caso de uso de Actualizar
@@ -175,7 +185,8 @@ class CreateQuoteViewModel @Inject constructor(
                         client = client,
                         items = items.toList(),
                         status = status,
-                        taxSettings = taxSettings
+                        taxSettings = taxSettings,
+                        conditions = conditions
                     )
                     val savedQuote = updateQuote(updatedQuote)
 
@@ -191,7 +202,7 @@ class CreateQuoteViewModel @Inject constructor(
                     }
                 } else {
                     // usamos el caso de uso de Crear
-                    val quote = createQuote(client, items.toList(), status, taxSettings)
+                    val quote = createQuote(client, items.toList(), status, taxSettings, conditions)
                     if (status == QuoteStatus.DRAFT) {
                         isSaving = false
                         statusMessage = "Borrador guardado correctamente"

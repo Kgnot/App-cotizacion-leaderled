@@ -235,15 +235,18 @@ class MinimalistPdfTemplate(
         return y
     }
 
-    override fun drawConditions(canvas: Canvas, startY: Float): Float {
+    override fun drawConditions(canvas: Canvas, quote: Quote, startY: Float): Float {
+        val conditions = quote.conditions
+        val parts = listOfNotNull(
+            conditions.paymentConditions.takeIf { it.isNotBlank() }?.let { "Condiciones: $it" },
+            conditions.offerValidity.takeIf { it.isNotBlank() }?.let { "Validez: $it" },
+            conditions.deliveryTime.takeIf { it.isNotBlank() }?.let { "Entrega: $it" },
+        )
+        if (parts.isEmpty()) return startY // nada que mostrar: no se reserva espacio ni se dibuja línea
+
         var y = startY + 10f
         canvas.drawLine(margin, y, contentRight, y, thinLinePaint); y += 10f
-        canvas.drawText(
-            "Condiciones: ${CompanyConfig.PAYMENT_CONDITIONS} • Validez: ${CompanyConfig.OFFER_VALIDITY} • Entrega: ${CompanyConfig.DELIVERY_TIME}",
-            margin,
-            y,
-            subtitlePaint
-        )
+        canvas.drawText(parts.joinToString("  •  "), margin, y, subtitlePaint)
         return y + 15f
     }
 

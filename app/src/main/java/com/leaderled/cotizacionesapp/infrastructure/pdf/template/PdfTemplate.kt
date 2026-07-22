@@ -13,7 +13,7 @@ interface PdfTemplate {
     fun drawItemsTableHeader(canvas: Canvas, y: Float): Float
     fun drawItemRow(canvas: Canvas, quoteItem: QuoteItem, y: Float): Float
     fun drawBottomSection(canvas: Canvas, quote: Quote, totals: QuoteTotals, y: Float): Float
-    fun drawConditions(canvas: Canvas, y: Float): Float
+    fun drawConditions(canvas: Canvas, quote: Quote, y: Float): Float
     fun drawSignatures(canvas: Canvas, y: Float)
     fun drawFooter(canvas: Canvas)
 }

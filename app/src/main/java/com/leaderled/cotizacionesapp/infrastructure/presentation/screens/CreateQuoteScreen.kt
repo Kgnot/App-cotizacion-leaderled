@@ -265,6 +265,37 @@ fun CreateQuoteScreen(
                 }
             }
 
+            SectionCard(title = "Condiciones comerciales (opcional)") {
+                OutlinedTextField(
+                    value = viewModel.paymentConditions,
+                    onValueChange = { viewModel.paymentConditions = it },
+                    placeholder = { Text("Condiciones de pago, ej: Crédito 30 días") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = viewModel.offerValidity,
+                    onValueChange = { viewModel.offerValidity = it },
+                    placeholder = { Text("Validez de la oferta, ej: 15 días") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = viewModel.deliveryTime,
+                    onValueChange = { viewModel.deliveryTime = it },
+                    placeholder = { Text("Tiempo de entrega, ej: Inmediata") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "Si dejas un campo vacío, esa línea no aparece en el PDF.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             if (viewModel.items.isNotEmpty()) {
                 SectionCard(title = "Productos agregados (${viewModel.items.size})") {
                     AddedItemsList(items = viewModel.items, onRemove = viewModel::removeItem)

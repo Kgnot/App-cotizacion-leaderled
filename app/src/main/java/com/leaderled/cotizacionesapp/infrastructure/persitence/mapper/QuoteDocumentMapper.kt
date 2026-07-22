@@ -8,6 +8,7 @@ import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
+import com.leaderled.cotizacionesapp.domain.services.QuoteConditions
 
 object QuoteDocumentMapper {
     private const val DOC_TYPE = "cotizacion"
@@ -64,6 +65,11 @@ object QuoteDocumentMapper {
             setDouble("porcentajeIva", quote.taxSettings.ivaPercentage)
             setBoolean("aplicaRteFte", quote.taxSettings.withholdingApplies)
             setDouble("porcentajeRteFte", quote.taxSettings.withholdingPercentage)
+
+            // QuoteConditions (condiciones comerciales digitadas por quien cotiza; opcionales)
+            setString("condicionesPago", quote.conditions.paymentConditions)
+            setString("validezOferta", quote.conditions.offerValidity)
+            setString("tiempoEntrega", quote.conditions.deliveryTime)
         }
     }
 
@@ -107,7 +113,13 @@ object QuoteDocumentMapper {
             withholdingPercentage = (fields["porcentajeRteFte"] as? Number)?.toDouble() ?: 2.5,
         )
 
-        // ACTUALIZADO: Reconocer los nuevos estados APPROVED y CANCELLED
+        val conditions = QuoteConditions(
+            paymentConditions = fields["condicionesPago"] as? String ?: "",
+            offerValidity = fields["validezOferta"] as? String ?: "",
+            deliveryTime = fields["tiempoEntrega"] as? String ?: "",
+        )
+
+        // Reconocer los nuevos estados APPROVED y CANCELLED
         val status = when (fields["estado"] as? String) {
             "DRAFT" -> QuoteStatus.DRAFT
             "APPROVED" -> QuoteStatus.APPROVED
@@ -123,6 +135,7 @@ object QuoteDocumentMapper {
             items = itemsList,
             observations = fields["observaciones"] as? String ?: "",
             taxSettings = taxSettings,
+            conditions = conditions,
             status = status,
             embedding = embeddingList,
             total = (fields["total"] as? Number)?.toDouble() ?: 0.0

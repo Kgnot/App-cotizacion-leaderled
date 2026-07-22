@@ -13,9 +13,4 @@ object CompanyConfig {
     // Datos del vendedor por defecto
     const val SELLER_NAME = "Henry Ricaurte"
     const val SELLER_PHONE = "313 205 6541"
-
-    // Condiciones comerciales por defecto
-    const val PAYMENT_CONDITIONS = "Crédito 30 días"
-    const val OFFER_VALIDITY = "15 días"
-    const val DELIVERY_TIME = "Inmediata"
 }

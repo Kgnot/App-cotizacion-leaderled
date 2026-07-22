@@ -1,5 +1,6 @@
 package com.leaderled.cotizacionesapp.domain.model
 
+import com.leaderled.cotizacionesapp.domain.services.QuoteConditions
 import java.util.UUID
 
 // esta es la cotizacion
@@ -11,6 +12,7 @@ data class Quote(
     val items: List<QuoteItem>,
     val observations: String = "",
     val taxSettings: TaxSettings = TaxSettings(),
+    val conditions: QuoteConditions = QuoteConditions(),
     val status: QuoteStatus = QuoteStatus.FINAL,
     val total: Double,
     //embedding

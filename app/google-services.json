@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "656496891022",
+    "project_id": "cotizacion-leaderled",
+    "storage_bucket": "cotizacion-leaderled.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:656496891022:android:ea7635a2cdb7599db4a5df",
+        "android_client_info": {
+          "package_name": "com.leaderled.cotizacionesapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNqVwwT1-xPLKc8Tltw2j9vP23dhN72d4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

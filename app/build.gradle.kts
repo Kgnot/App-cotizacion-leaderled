@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+//    google
+    id("com.google.gms.google-services")
 }
 android {
     namespace = "com.leaderled.cotizacionesapp"
@@ -103,4 +105,8 @@ dependencies {
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
     // para almacenamiento
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    //firebase
+    implementation(platform("com.google.firebase:firebase-bom:34.16.0"))
+    implementation("com.google.firebase:firebase-firestore")
+//    implementation("com.google.firebase:firebase-analytics") // quiza borrar
 }

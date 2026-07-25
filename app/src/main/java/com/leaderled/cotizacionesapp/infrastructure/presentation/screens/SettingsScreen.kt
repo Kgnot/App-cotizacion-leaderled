@@ -74,13 +74,18 @@ fun SettingsScreen(
         }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(16.dp).fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .padding(padding)
+                .padding(16.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             SettingsSectionHeader(title = "Plantilla de PDF")
             Column(Modifier.selectableGroup()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .selectable(
                             selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_CORPORATE),
                             onClick = { viewModel.selectTemplate(AppSettings.TEMPLATE_CORPORATE) },
@@ -100,7 +105,8 @@ fun SettingsScreen(
                 HorizontalDivider()
 
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .selectable(
                             selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_MINIMALIST),
                             onClick = { viewModel.selectTemplate(AppSettings.TEMPLATE_MINIMALIST) },
@@ -120,7 +126,8 @@ fun SettingsScreen(
                 HorizontalDivider()
 
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .selectable(
                             selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_MODERN),
                             onClick = { viewModel.selectTemplate(AppSettings.TEMPLATE_MODERN) },
@@ -164,8 +171,8 @@ fun SettingsScreen(
             Spacer(Modifier.height(8.dp))
 
             OutlinedButton(
-                onClick = { /* A futuro */ },
-                enabled = false,
+                onClick = { viewModel.syncWhitCloud() },
+                enabled = !viewModel.isCloudSyncing,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))

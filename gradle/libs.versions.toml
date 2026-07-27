@@ -12,6 +12,7 @@ hilt = "2.52"
 composeBom = "2024.09.02"
 localagentsRag = "0.3.0"
 ui = "1.7.2"
+workRuntimeKtx = "2.11.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -32,6 +33,7 @@ localagents-rag = { group = "com.google.ai.edge.localagents", name = "localagent
 androidx-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "ui" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

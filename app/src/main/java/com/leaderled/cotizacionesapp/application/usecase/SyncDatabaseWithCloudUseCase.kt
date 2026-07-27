@@ -14,12 +14,12 @@ class SyncDatabaseWithCloudUseCase @Inject constructor(
     private val cloudSyncRepository: CloudSyncRepository
 ) {
     suspend fun execute() {
-        // 1. Obtener todos los datos locales
+        //Subir el objeto completo usando toMap()
         val clients = clientRepository.findAll().map { it.toMap() }
         val products = productRepository.findAll().map { it.toMap() }
         val quotes = quoteRepository.findAll().map { it.toMap() }
 
-        // 2. Subirlos a Firebase
+        //Subir a Firebase
         cloudSyncRepository.backupClients(clients)
         cloudSyncRepository.backupProducts(products)
         cloudSyncRepository.backupQuotes(quotes)

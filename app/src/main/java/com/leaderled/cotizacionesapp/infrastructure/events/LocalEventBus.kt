@@ -1,5 +1,7 @@
-package com.leaderled.cotizacionesapp.application.events.config
+package com.leaderled.cotizacionesapp.infrastructure.events
 
+import com.leaderled.cotizacionesapp.application.events.config.DomainEvent
+import com.leaderled.cotizacionesapp.application.events.config.EventBus
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow

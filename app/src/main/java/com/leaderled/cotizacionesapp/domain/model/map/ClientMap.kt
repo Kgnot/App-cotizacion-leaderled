@@ -14,5 +14,6 @@ fun Client.toMap(): Map<String, Any> = mapOf(
     "ciudad" to city,
     "fotoUrl" to photoUrl,
     "totalCotizaciones" to totalQuotes,
-    "cotizacionesAprobadas" to approvedQuotes
+    "cotizacionesAprobadas" to approvedQuotes,
+    "ingresosTotales" to totalRevenue
 )

@@ -18,9 +18,10 @@ object ClientDocumentMapper {
             setString("ciudad", client.city)
             setString("fotoUrl", client.photoUrl)
 
-            // Stats nuevos
+            // Stats
             setInt("totalCotizaciones", client.totalQuotes)
             setInt("cotizacionesAprobadas", client.approvedQuotes)
+            setDouble("ingresosTotales", client.totalRevenue)
         }
 
     fun toDomain(fields: Map<String, Any?>): Client? {
@@ -36,9 +37,11 @@ object ClientDocumentMapper {
             city = fields["ciudad"] as? String ?: "",
             photoUrl = fields["fotoUrl"] as? String ?: "",
 
-            // Stats nuevos
+            // Stats
             totalQuotes = (fields["totalCotizaciones"] as? Number)?.toInt() ?: 0,
             approvedQuotes = (fields["cotizacionesAprobadas"] as? Number)?.toInt() ?: 0,
+            totalRevenue = (fields["ingresosTotales"] as? Number)?.toDouble() ?: 0.0
+
         )
     }
 

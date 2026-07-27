@@ -21,6 +21,8 @@ class ProductsViewModel @Inject constructor(
 
     var searchQuery by mutableStateOf("")
         private set
+    var isLoading by mutableStateOf(false) // Estado de carga de la UI - cambiar a true
+        private set
 
     init {
         refresh()
@@ -31,7 +33,9 @@ class ProductsViewModel @Inject constructor(
     }
 
     fun refresh() {
+
         products = listProducts()
+
     }
 
     fun deleteProduct(id: String) {

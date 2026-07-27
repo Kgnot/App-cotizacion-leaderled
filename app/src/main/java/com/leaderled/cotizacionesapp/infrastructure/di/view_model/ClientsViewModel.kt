@@ -15,12 +15,16 @@ import javax.inject.Inject
 class ClientsViewModel @Inject constructor(
     private val listClients: ListClientsUseCase,
     private val deleteClient: DeleteClientUseCase,
-):ViewModel() {
+
+    ) : ViewModel() {
 
     var clients by mutableStateOf<List<Client>>(emptyList())
 
     var searchQuery by mutableStateOf("")
-     private set
+        private set
+
+    var isLoading by mutableStateOf(false) // Estado de carga de la UI
+        private set
 
     init {
         refresh()
@@ -32,6 +36,7 @@ class ClientsViewModel @Inject constructor(
 
     fun refresh() {
         clients = listClients()
+
     }
 
     fun deleteClient(id: String) {

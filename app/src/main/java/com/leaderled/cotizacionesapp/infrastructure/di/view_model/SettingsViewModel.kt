@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.leaderled.cotizacionesapp.application.usecase.RecalculateStatsUseCase
 import com.leaderled.cotizacionesapp.application.usecase.SyncDatabaseWithCloudUseCase
 import com.leaderled.cotizacionesapp.application.usecase.worker.ProcessPendingEmbeddingsUseCase
 import com.leaderled.cotizacionesapp.infrastructure.di.AppSettings
@@ -19,7 +20,8 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     val appSettings: AppSettings,
     private val processPendingEmbeddings: ProcessPendingEmbeddingsUseCase,
-    private val syncDatabaseWithCloudUseCase: SyncDatabaseWithCloudUseCase
+    private val syncDatabaseWithCloudUseCase: SyncDatabaseWithCloudUseCase,
+    private val recalculateClientStats: RecalculateStatsUseCase,
 ) : ViewModel() {
 
     var selectedTemplate by mutableStateOf(appSettings.getSelectedTemplate())
@@ -30,6 +32,10 @@ class SettingsViewModel @Inject constructor(
 
     var isCloudSyncing by mutableStateOf(false)
         private set
+
+    var isRecalculating by mutableStateOf(false)
+        private set
+
 
     fun selectTemplate(template: String) {
         selectedTemplate = template
@@ -64,6 +70,20 @@ class SettingsViewModel @Inject constructor(
                 SnackbarController.sendMessage("Error al sincronizar con la nube: ${e.message}")
             } finally {
                 isCloudSyncing = false
+            }
+        }
+    }
+
+    fun recalculateStats() {
+        viewModelScope.launch {
+            isRecalculating = true
+            try {
+                recalculateClientStats()
+                SnackbarController.sendMessage("Estadísticas recalculadas correctamente")
+            } catch (e: Exception) {
+                SnackbarController.sendMessage("Error al recalcular")
+            } finally {
+                isRecalculating = false
             }
         }
     }

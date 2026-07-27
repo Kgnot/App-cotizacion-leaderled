@@ -67,6 +67,34 @@ class CouchbaseQuoteRepository @Inject constructor(
         return query.execute().allResults().size
     }
 
+    override fun findByClientId(clientId: String): List<Quote> {
+        val query = QueryBuilder
+            .select(SelectResult.all(), SelectResult.expression(Meta.id))
+            .from(DataSource.collection(collection))
+            .where(
+                Expression.property("tipo")
+                    .equalTo(Expression.string(QuoteDocumentMapper.documentType()))
+                    .and(
+                        Expression.property("cliente.id")
+                            .equalTo(Expression.string(clientId))
+                    )
+            )
+
+        return query.execute().allResults()
+            .mapNotNull { row ->
+                val docId = row.getString("id")
+                val fields = row.getDictionary(collection.name)?.toMap()?.toMutableMap()
+
+                if (docId != null && fields != null) {
+                    fields["id"] = docId
+                    QuoteDocumentMapper.toDomain(fields)
+                } else {
+                    null
+                }
+            }
+            .sortedByDescending { it.issuedAt }
+    }
+
     override fun delete(id: String) {
         try {
             val document = collection.getDocument(id) ?: return

@@ -2,7 +2,7 @@ package com.leaderled.cotizacionesapp.infrastructure.di.module
 
 import com.leaderled.cotizacionesapp.application.events.config.DomainEventHandler
 import com.leaderled.cotizacionesapp.application.events.config.EventBus
-import com.leaderled.cotizacionesapp.application.events.config.LocalEventBus
+import com.leaderled.cotizacionesapp.infrastructure.events.LocalEventBus
 import com.leaderled.cotizacionesapp.application.events.handlers.UpdateClientStatsHandler
 import com.leaderled.cotizacionesapp.application.events.handlers.UpdateProductStatsHandler
 import dagger.Binds

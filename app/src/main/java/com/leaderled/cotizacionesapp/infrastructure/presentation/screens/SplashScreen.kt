@@ -1,47 +1,44 @@
 package com.leaderled.cotizacionesapp.infrastructure.presentation.screens
 
-
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.leaderled.cotizacionesapp.R
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.leaderled.cotizacionesapp.infrastructure.di.view_model.SplashViewModel
+import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
 
 @Composable
-fun SplashScreen(onFinished: () -> Unit) {
-    var visible by remember { mutableStateOf(true) }
-    val alpha by animateFloatAsState(
-        if (visible) 1f else 0f,
-        animationSpec = tween(600),
-        label = "splashFade"
-    )
-
+fun SplashScreen(
+    navController: NavHostController,
+    viewModel: SplashViewModel = hiltViewModel()
+) {
+    // Se ejecuta una sola vez al crear la pantalla
     LaunchedEffect(Unit) {
-        delay(900.milliseconds)
-        visible = false
-        delay(600.milliseconds) // wait for the fade-out to finish before navigating
-        onFinished()
+        viewModel.startSync {
+            // Cuando termina (con o sin internet), navegamos al Home
+            navController.navigate(Screen.Home.route) {
+                popUpTo(Screen.Splash.route) { inclusive = true }
+            }
+        }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(id = R.drawable.logo_leaderled),
-                contentDescription = "Leader Led",
-                modifier = Modifier
-                    .size(120.dp)
-                    .alpha(alpha),
-            )
-        }
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        // Aquí quisiera una animacion
+        // Mientras espera, mostramos una rueda de carga
+        CircularProgressIndicator(
+            modifier = Modifier.size(50.dp),
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }

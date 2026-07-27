@@ -32,9 +32,6 @@ class QuotesViewModel @Inject constructor(
     var selectedFilter by mutableStateOf(QuoteFilter.ALL)
         private set
 
-    var selectedQuoteId by mutableStateOf<String?>(null)
-        private set
-
     var searchQuery by mutableStateOf("")
         private set
 
@@ -43,21 +40,17 @@ class QuotesViewModel @Inject constructor(
     var selectedQuote by mutableStateOf<Quote?>(null)
         private set
 
-    init {
-        refresh()
-    }
+    var isLoading by mutableStateOf(false) // Estado de carga de la UI - cambiar a true
+        private set
+
+    init { refresh() }
 
     fun refresh() {
         allQuotes = getAllQuotes()
     }
 
-    fun onFilterChange(filter: QuoteFilter) {
-        selectedFilter = filter
-    }
-
-    fun onSearchQueryChange(query: String) {
-        searchQuery = query
-    }
+    fun onFilterChange(filter: QuoteFilter) { selectedFilter = filter }
+    fun onSearchQueryChange(query: String) { searchQuery = query }
 
     fun deleteQuote(id: String) {
         deleteQuoteUseCase.invoke(id)
@@ -86,7 +79,6 @@ class QuotesViewModel @Inject constructor(
     }
 
     fun preview(quote: Quote, onReady: (File) -> Unit) {
-        selectedQuoteId = quote.id
         generateQuotePdf(quote, onReady)
     }
 

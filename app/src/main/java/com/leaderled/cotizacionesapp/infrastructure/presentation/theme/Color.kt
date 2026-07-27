@@ -24,3 +24,9 @@ val AccentAmberSoft = Color(0xFFFFDCC2)    // Un melocotón suave para fondos de
 // Colores de sistema
 val ErrorRed = Color(0xFFBA1A1A)
 val SuccessGreen = Color(0xFF19845C)
+
+// Estados de cuentas por cobrar
+val WarningYellow = Color(0xFFB8860B)        // Amarillo oscuro para texto
+val WarningYellowSoft = Color(0xFFFFF8E1)    // Fondo amarillo sutil
+val OverdueRed = Color(0xFFB92B2B)           // Rojo intenso para vencido
+val OverdueRedSoft = Color(0xFFFFEBEE)       // Fondo rojo sutil

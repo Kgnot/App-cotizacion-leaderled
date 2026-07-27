@@ -11,7 +11,6 @@ class UpdateProductStatsHandler @Inject constructor(
     private val productRepository: ProductRepository
 ) : DomainEventHandler {
 
-
     override fun canHandle(event: DomainEvent): Boolean {
         return event is QuoteCreatedEvent
     }
@@ -19,10 +18,19 @@ class UpdateProductStatsHandler @Inject constructor(
     override suspend fun handle(event: DomainEvent) {
         if (event is QuoteCreatedEvent) {
             event.itemsDescriptions.forEach { p ->
-                val product = this.productRepository.findByExactDescription(p.description.trim())
-                if (product != null) {
-                    this.productRepository.registerQuotation(product.id, p.unitPrice)
-                    Log.i(this.javaClass.name, "Producto actualizado ${product.id}")
+                try {
+                    // limpiamos el texto
+                    val cleanDesc = p.description.trim()
+                    val product = productRepository.findByExactDescription(cleanDesc)
+
+                    if (product != null) {
+                        productRepository.registerQuotation(product.id, p.unitPrice)
+                        Log.i("ProductStatsHandler", "Producto actualizado: ${product.description}")
+                    } else {
+                        Log.w("ProductStatsHandler", "NO SE ENCONTRÓ el producto: $cleanDesc")
+                    }
+                } catch (e: Exception) {
+                    Log.e("ProductStatsHandler", "Error al actualizar producto ${p.description}", e)
                 }
             }
         }

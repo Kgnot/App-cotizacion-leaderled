@@ -39,9 +39,10 @@ object ProductDocumentMapper {
         val id = fields["id"] as? String ?: return null
 
         val historyList = (fields["historialPrecios"] as? List<*>)?.mapNotNull {
+            val map = it as? Map<*, *> ?: return@mapNotNull null
             PriceHistory(
-                timestamp = (it as? Map<*, *>)?.get("fecha") as? Long ?: return@mapNotNull null,
-                price = (it as? Map<*, *>)?.get("precio") as? Double ?: return@mapNotNull null
+                timestamp = (map["fecha"] as? Number)?.toLong() ?: return@mapNotNull null,
+                price = (map["precio"] as? Number)?.toDouble() ?: return@mapNotNull null
             )
         } ?: emptyList()
 

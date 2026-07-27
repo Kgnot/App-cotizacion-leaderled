@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -94,11 +95,21 @@ fun SettingsScreen(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_CORPORATE), onClick = null)
+                    RadioButton(
+                        selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_CORPORATE),
+                        onClick = null
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Corporativa", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text("Diseño formal con tablas, bordes verdes y firma.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Corporativa",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Diseño formal con tablas, bordes verdes y firma.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
 
@@ -115,11 +126,21 @@ fun SettingsScreen(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_MINIMALIST), onClick = null)
+                    RadioButton(
+                        selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_MINIMALIST),
+                        onClick = null
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Minimalista", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text("Diseño limpio, moderno, sin bordes pesados.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Minimalista",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Diseño limpio, moderno, sin bordes pesados.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
 
@@ -136,11 +157,21 @@ fun SettingsScreen(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_MODERN), onClick = null)
+                    RadioButton(
+                        selected = (viewModel.selectedTemplate == AppSettings.TEMPLATE_MODERN),
+                        onClick = null
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Moderna", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text("Una plantilla con proposito de verse de hoy, moderna, y gran actitud.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Moderna",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Una plantilla con proposito de verse de hoy, moderna, y gran actitud.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
@@ -155,7 +186,11 @@ fun SettingsScreen(
                 Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 if (viewModel.isSyncing) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
                     Spacer(Modifier.width(8.dp))
                     Text("Procesando con IA...")
                 } else {
@@ -175,10 +210,40 @@ fun SettingsScreen(
                 enabled = !viewModel.isCloudSyncing,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Default.CloudUpload,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(Modifier.width(8.dp))
-                Text("Sincronizar con la Nube (Próximamente)")
+                Text("Sincronizar con la Nube")
             }
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = { viewModel.recalculateStats() },
+                enabled = !viewModel.isRecalculating,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                if (viewModel.isRecalculating) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Recalculando...")
+                } else {
+                    Text("Recalcular Estadísticas")
+                }
+            }
+            Text(
+                "Útil si tus cuentas o ingresos en el Home no cuadran con el historial.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             SettingsSectionHeader(title = "Zona de Peligro")
 
@@ -187,7 +252,11 @@ fun SettingsScreen(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Default.PictureAsPdf,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(Modifier.width(8.dp))
                 Text("Eliminar todos los PDFs generados")
             }
@@ -199,7 +268,11 @@ fun SettingsScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    Icons.Default.DeleteForever,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(Modifier.width(8.dp))
                 Text("Eliminar Toda la Base de Datos")
             }
@@ -214,18 +287,31 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsSectionHeader(title: String) {
-    Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 4.dp))
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(bottom = 4.dp)
+    )
     HorizontalDivider()
 }
 
 @Composable
-private fun ConfirmationDialog(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ConfirmationDialog(
+    title: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
     AlertDialog(
         title = { Text(title) },
         text = { Text(message) },
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
                 Text("Sí, Eliminar")
             }
         },

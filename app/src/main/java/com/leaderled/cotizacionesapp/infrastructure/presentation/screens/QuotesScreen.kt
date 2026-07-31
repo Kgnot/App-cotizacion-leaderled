@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +22,7 @@ import com.leaderled.cotizacionesapp.infrastructure.presentation.components.quot
 import com.leaderled.cotizacionesapp.infrastructure.presentation.components.quotes.QuotesList
 import com.leaderled.cotizacionesapp.infrastructure.presentation.navigation.Screen
 import com.leaderled.cotizacionesapp.infrastructure.presentation.ui.PdfIntentLauncher
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -30,6 +32,7 @@ fun QuotesScreen(
     viewModel: QuotesViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val currencyFormat = remember {
         NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("CO").build())
@@ -57,7 +60,6 @@ fun QuotesScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            // Si está cargando de la nube, muestra la rueda aquí
             if (viewModel.isLoading) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
@@ -108,8 +110,18 @@ fun QuotesScreen(
                             currencyFormat = currencyFormat,
                             contentPadding = PaddingValues(bottom = 24.dp),
                             onQuoteClick = { navController.navigate(Screen.QuoteDetail.createRoute(it.id)) },
-                            onPreview = { viewModel.preview(it) { file -> PdfIntentLauncher.preview(context, file) } },
-                            onShare = { viewModel.share(it) { file -> PdfIntentLauncher.share(context, file) } },
+                            onPreview = { quote ->
+                                scope.launch {
+                                    val file = viewModel.preview(quote)
+                                    PdfIntentLauncher.preview(context, file)
+                                }
+                            },
+                            onShare = { quote ->
+                                scope.launch {
+                                    val file = viewModel.share(quote)
+                                    PdfIntentLauncher.share(context, file)
+                                }
+                            },
                             onEdit = { navController.navigate(Screen.CreateQuote.createRoute(it.id)) },
                             onDelete = { viewModel.deleteQuote(it.id) },
                         )

@@ -10,18 +10,13 @@ class GenerateQuotePdfUseCase @Inject constructor(
     private val pdfGenerator: PdfGenerator,
     private val clientRepository: ClientRepository
 ) {
-    operator fun invoke(quote: Quote, onReady: (File) -> Unit) {
-        // 1. Obtenemos la versión más reciente del cliente desde la BD
+    suspend operator fun invoke(quote: Quote): File {
         val freshClient = clientRepository.findById(quote.client.id)
-
-        // 2. Si existe, reemplazamos el cliente viejo por el actualizado
         val quoteWithFreshClient = if (freshClient != null) {
             quote.copy(client = freshClient)
         } else {
             quote
         }
-
-        // 3. Generamos el PDF con los datos frescos
-        pdfGenerator.generate(quoteWithFreshClient, onReady)
+        return pdfGenerator.generate(quoteWithFreshClient)
     }
 }

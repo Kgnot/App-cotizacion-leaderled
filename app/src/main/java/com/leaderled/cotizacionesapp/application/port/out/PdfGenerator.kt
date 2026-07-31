@@ -4,5 +4,5 @@ import com.leaderled.cotizacionesapp.domain.model.Quote
 import java.io.File
 
 interface PdfGenerator {
-    fun generate(quote: Quote, onReady: (File) -> Unit)
+    suspend fun generate(quote: Quote): File
 }

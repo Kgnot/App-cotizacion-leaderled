@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.hilt:hilt-work:1.2.0")
+    implementation(libs.androidx.benchmark.traceprocessor.android)
     ksp("androidx.hilt:hilt-compiler:1.2.0")
 
     // --- Hilt (DI) ---

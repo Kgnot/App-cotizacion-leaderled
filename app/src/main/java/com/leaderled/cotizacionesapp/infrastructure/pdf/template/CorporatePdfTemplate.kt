@@ -13,17 +13,14 @@ import androidx.core.graphics.withTranslation
 import com.leaderled.cotizacionesapp.R
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
-import com.leaderled.cotizacionesapp.domain.services.QuoteTotals
+import com.leaderled.cotizacionesapp.domain.services.tax.Operation
+import com.leaderled.cotizacionesapp.domain.services.tax.TaxResult
 import com.leaderled.cotizacionesapp.infrastructure.pdf.CompanyConfig
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Formal/corporate look: bordered tables, solid green header band —
- * closer to a traditional printed invoice than the Minimalist template.
- */
 class CorporatePdfTemplate(
     private val context: Context,
     private val pageWidth: Float,
@@ -63,7 +60,6 @@ class CorporatePdfTemplate(
     private val dateFormat =
         SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale.Builder().setLanguage("es").setRegion("CO").build())
 
-    // Column layout — right-aligned edges, same safeguard against overlap as Minimalist.
     private val colQuantityRightEdge = contentRight - 180f
     private val colUnitPriceRightEdge = contentRight - 90f
     private val colTotalRightEdge = contentRight
@@ -86,7 +82,6 @@ class CorporatePdfTemplate(
         canvas.drawText(CompanyConfig.NAME, margin + 55f, y + 14f, titlePaint)
         canvas.drawText("NIT: ${CompanyConfig.NIT}", margin + 55f, y + 26f, smallGrayPaint)
         canvas.drawText("Tel: ${CompanyConfig.PHONE}  ·  ${CompanyConfig.CITY}", margin + 55f, y + 37f, smallGrayPaint)
-
         canvas.drawText(CompanyConfig.SLOGAN, contentRight, y + 14f, smallGrayPaintRight)
 
         y += 55f
@@ -141,19 +136,12 @@ class CorporatePdfTemplate(
 
         rows.forEachIndexed { index, (label, value) ->
             val rowTop = boxTop + rowHeight * index
-            // Línea horizontal separadora entre filas
             if (index > 0) canvas.drawLine(margin, rowTop, contentRight, rowTop, rowLinePaint)
             val textY = rowTop + rowHeight - 5f
-            // Dibujamos la etiqueta (Ej: NIT)
             canvas.drawText(label, margin + 6f, textY, labelPaint)
             val truncatedValue = TextUtils.ellipsize(
-                value,
-                TextPaint(bodyPaint),
-                valueMaxWidth,
-                TextUtils.TruncateAt.END
+                value, TextPaint(bodyPaint), valueMaxWidth, TextUtils.TruncateAt.END
             ).toString()
-
-            // Dibujamos el valor truncado
             canvas.drawText(truncatedValue, margin + labelColWidth + 6f, textY, bodyPaint)
         }
 
@@ -185,9 +173,7 @@ class CorporatePdfTemplate(
 
         val truncatedDescription = TextUtils.ellipsize(
             listOfNotNull(item.description, item.brand.takeIf { it.isNotBlank() }?.let { "· $it" }).joinToString(" "),
-            TextPaint(bodyPaint),
-            descriptionMaxWidth,
-            TextUtils.TruncateAt.END
+            TextPaint(bodyPaint), descriptionMaxWidth, TextUtils.TruncateAt.END
         ).toString()
 
         canvas.drawText(truncatedDescription, margin + 6f, textY, bodyPaint)
@@ -202,7 +188,7 @@ class CorporatePdfTemplate(
     override fun drawBottomSection(
         canvas: Canvas,
         quote: Quote,
-        totals: QuoteTotals,
+        totals: TaxResult,
         startY: Float
     ): Float {
         var y = startY + 12f
@@ -210,13 +196,17 @@ class CorporatePdfTemplate(
         val boxLeft = contentRight - boxWidth
         val rowHeight = 15f
 
-        val rows = mutableListOf("SUBTOTAL" to currencyFormat.format(totals.subtotal))
-        if (quote.taxSettings.discountApplies) rows.add("DESCUENTO" to "- ${currencyFormat.format(totals.discount)}")
-        if (quote.taxSettings.ivaApplies) rows.add("IVA ${quote.taxSettings.ivaPercentage}%" to currencyFormat.format(totals.iva))
-        if (quote.taxSettings.withholdingApplies) rows.add("RTE FTE ${quote.taxSettings.withholdingPercentage}%" to "- ${currencyFormat.format(totals.withholding)}")
+        // Construir filas dinámicamente desde taxLines
+        val rows = mutableListOf<Pair<String, String>>()
+        rows.add("SUBTOTAL" to currencyFormat.format(totals.subtotal))
+        totals.taxLines.forEach { line ->
+            val prefix = if (line.operation == Operation.SUBTRACT) "- " else ""
+            val label = "${line.label.uppercase()} (${line.rateLabel})"
+            rows.add(label to "$prefix${currencyFormat.format(line.amount)}")
+        }
 
         val boxTop = y
-        val boxHeight = rowHeight * (rows.size + 1) // +1 for TOTAL row
+        val boxHeight = rowHeight * (rows.size + 1) // +1 para TOTAL
         canvas.drawRect(boxLeft, boxTop, contentRight, boxTop + boxHeight, borderPaint)
 
         rows.forEachIndexed { index, (label, value) ->
@@ -231,7 +221,7 @@ class CorporatePdfTemplate(
         canvas.drawLine(boxLeft, totalRowTop, contentRight, totalRowTop, borderPaint)
         val totalTextY = totalRowTop + rowHeight - 4f
         canvas.drawText("TOTAL", boxLeft + 6f, totalTextY, totalLabelPaint)
-        canvas.drawText(currencyFormat.format(totals.total), contentRight - 6f, totalTextY, totalValuePaintRight)
+        canvas.drawText(currencyFormat.format(totals.grandTotal), contentRight - 6f, totalTextY, totalValuePaintRight)
 
         y = boxTop + boxHeight
 
@@ -255,7 +245,7 @@ class CorporatePdfTemplate(
             conditions.offerValidity.takeIf { it.isNotBlank() }?.let { "Validez de la oferta" to it },
             conditions.deliveryTime.takeIf { it.isNotBlank() }?.let { "Tiempo de entrega" to it },
         )
-        if (rows.isEmpty()) return startY // sin condiciones digitadas: no se dibuja la caja
+        if (rows.isEmpty()) return startY
 
         val boxWidth = 320f
         canvas.drawRect(margin, y, margin + boxWidth, y + rowHeight * rows.size, borderPaint)
@@ -298,7 +288,6 @@ class CorporatePdfTemplate(
             val scale = minOf(maxWidth / bitmap.width, maxHeight / bitmap.height)
             val drawWidth = bitmap.width * scale
             val drawHeight = bitmap.height * scale
-
             val left = lineStart + (maxWidth - drawWidth) / 2f
             val top = lineY - drawHeight - 4f
 
@@ -312,9 +301,7 @@ class CorporatePdfTemplate(
         canvas.drawRect(RectF(margin, y, contentRight, pageHeight - 12f), headerFillPaint)
         canvas.drawText(
             "${CompanyConfig.NAME}  ·  NIT: ${CompanyConfig.NIT}  ·  ${CompanyConfig.ADDRESS}  ·  ${CompanyConfig.CITY}",
-            margin + 6f,
-            y + 10f,
-            whiteHeaderTextPaint,
+            margin + 6f, y + 10f, whiteHeaderTextPaint,
         )
     }
 

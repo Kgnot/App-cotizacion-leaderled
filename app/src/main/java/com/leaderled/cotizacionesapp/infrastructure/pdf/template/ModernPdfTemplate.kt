@@ -12,18 +12,14 @@ import androidx.core.graphics.withTranslation
 import com.leaderled.cotizacionesapp.R
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
-import com.leaderled.cotizacionesapp.domain.services.QuoteTotals
+import com.leaderled.cotizacionesapp.domain.services.tax.Operation
+import com.leaderled.cotizacionesapp.domain.services.tax.TaxResult
 import com.leaderled.cotizacionesapp.infrastructure.pdf.CompanyConfig
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Modern/editorial look: a colored side accent bar down the left edge,
- * alternating row fills instead of full borders — sits visually between
- * Corporate (formal, fully bordered) and Minimalist (bare, line-only).
- */
 class ModernPdfTemplate(
     private val context: Context,
     private val pageWidth: Float,
@@ -31,7 +27,7 @@ class ModernPdfTemplate(
 ) : PdfTemplate {
 
     private val accentBarWidth = 10f
-    private val margin = 40f + accentBarWidth // content starts right after the side bar
+    private val margin = 40f + accentBarWidth
     private val contentRight = pageWidth - 40f
     private val contentWidth = contentRight - margin
 
@@ -69,7 +65,6 @@ class ModernPdfTemplate(
     private val colTotalRightEdge = contentRight
     private val descriptionMaxWidth = colQuantityRightEdge - margin - 10f
 
-    /** Drawn once per page — the accent bar spans the full page height regardless of content. */
     fun drawPageDecoration(canvas: Canvas) {
         canvas.drawRect(0f, 0f, accentBarWidth, pageHeight, accentBarPaint)
     }
@@ -102,13 +97,12 @@ class ModernPdfTemplate(
         return y + 14f
     }
 
-    override fun drawDocInfo(canvas: Canvas, quote: Quote, y: Float): Float = y // merged into header
+    override fun drawDocInfo(canvas: Canvas, quote: Quote, y: Float): Float = y
 
     override fun drawClientInfo(canvas: Canvas, quote: Quote, startY: Float): Float {
         var y = startY
         val client = quote.client
 
-        // Alto del tick de acento y del bloque: 2 líneas si hay datos de contacto, 1 si no.
         val contactDetails = listOfNotNull(
             client.phone.takeIf { it.isNotBlank() }?.let { "Tel. $it" },
             client.email.takeIf { it.isNotBlank() },
@@ -116,7 +110,7 @@ class ModernPdfTemplate(
         ).joinToString("   ·   ")
         val blockHeight = if (contactDetails.isNotBlank()) 44f else 34f
 
-        canvas.drawRect(margin, y, margin + 3f, y + blockHeight, accentBarPaint) // small tick mark, echoes the side bar
+        canvas.drawRect(margin, y, margin + 3f, y + blockHeight, accentBarPaint)
         canvas.drawText("CLIENTE", margin + 10f, y + 10f, labelPaint)
         canvas.drawText(client.name, margin + 10f, y + 22f, bodyBoldPaint)
 
@@ -152,16 +146,14 @@ class ModernPdfTemplate(
 
     override fun drawItemRow(canvas: Canvas, item: QuoteItem, startY: Float): Float {
         val rowHeight = 20f
-        val rowIndex = ((startY - 40f) / rowHeight).toInt() // rough alternation, purely visual
+        val rowIndex = ((startY - 40f) / rowHeight).toInt()
         if (rowIndex % 2 == 0) {
             canvas.drawRect(margin - 6f, startY, contentRight + 6f, startY + rowHeight, rowAltFillPaint)
         }
 
         val truncatedDescription = TextUtils.ellipsize(
             listOfNotNull(item.description, item.brand.takeIf { it.isNotBlank() }?.let { "· ${it}" }).joinToString(" "),
-            TextPaint(bodyPaint),
-            descriptionMaxWidth,
-            TextUtils.TruncateAt.END
+            TextPaint(bodyPaint), descriptionMaxWidth, TextUtils.TruncateAt.END
         ).toString()
 
         val textY = startY + rowHeight - 7f
@@ -176,7 +168,7 @@ class ModernPdfTemplate(
     override fun drawBottomSection(
         canvas: Canvas,
         quote: Quote,
-        totals: QuoteTotals,
+        totals: TaxResult,
         startY: Float
     ): Float {
         var y = startY + 14f
@@ -204,11 +196,16 @@ class ModernPdfTemplate(
         }
 
         row("Subtotal", currencyFormat.format(totals.subtotal))
-        if (quote.taxSettings.discountApplies) row("Descuento", "- ${currencyFormat.format(totals.discount)}")
-        if (quote.taxSettings.ivaApplies) row("IVA ${quote.taxSettings.ivaPercentage}%", currencyFormat.format(totals.iva))
-        if (quote.taxSettings.withholdingApplies) row("Rte Fte ${quote.taxSettings.withholdingPercentage}%", "- ${currencyFormat.format(totals.withholding)}")
+
+        // Iterar taxLines dinámicamente → ICA y futuros impuestos aparecen solos
+        totals.taxLines.forEach { line ->
+            val prefix = if (line.operation == Operation.SUBTRACT) "- " else ""
+            val label = "${line.label} (${line.rateLabel})"
+            row(label, "$prefix${currencyFormat.format(line.amount)}")
+        }
+
         boxY += 4f
-        row("TOTAL", currencyFormat.format(totals.total), highlight = true)
+        row("TOTAL", currencyFormat.format(totals.grandTotal), highlight = true)
 
         return maxOf(y, boxY)
     }

@@ -65,6 +65,8 @@ object QuoteDocumentMapper {
             setDouble("porcentajeIva", quote.taxSettings.ivaPercentage)
             setBoolean("aplicaRteFte", quote.taxSettings.withholdingApplies)
             setDouble("porcentajeRteFte", quote.taxSettings.withholdingPercentage)
+            setBoolean("aplicaIca", quote.taxSettings.icaApplies)
+            setDouble("tarifaIcaXMil", quote.taxSettings.icaRatePerThousand)
 
             // QuoteConditions (condiciones comerciales digitadas por quien cotiza; opcionales)
             setString("condicionesPago", quote.conditions.paymentConditions)
@@ -111,7 +113,10 @@ object QuoteDocumentMapper {
             ivaPercentage = (fields["porcentajeIva"] as? Number)?.toDouble() ?: 19.0,
             withholdingApplies = fields["aplicaRteFte"] as? Boolean ?: false,
             withholdingPercentage = (fields["porcentajeRteFte"] as? Number)?.toDouble() ?: 2.5,
-        )
+            icaApplies = fields["aplicaIca"] as? Boolean ?: false,
+            icaRatePerThousand = (fields["tarifaIcaXMil"] as? Number)?.toDouble() ?: 11.04,
+
+            )
 
         val conditions = QuoteConditions(
             paymentConditions = fields["condicionesPago"] as? String ?: "",

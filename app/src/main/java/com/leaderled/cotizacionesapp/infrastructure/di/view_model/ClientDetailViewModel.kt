@@ -42,12 +42,12 @@ class ClientDetailViewModel @Inject constructor(
         }
     }
 
-    fun preview(quote: Quote, onReady: (File) -> Unit) {
-        generateQuotePdf(quote, onReady)
+    suspend fun preview(quote: Quote): File {
+        return generateQuotePdf(quote)
     }
 
-    fun share(quote: Quote, onReady: (File) -> Unit) {
-        generateQuotePdf(quote, onReady)
+    suspend fun share(quote: Quote): File {
+        return generateQuotePdf(quote)
     }
 
     fun deleteQuote(id: String) {

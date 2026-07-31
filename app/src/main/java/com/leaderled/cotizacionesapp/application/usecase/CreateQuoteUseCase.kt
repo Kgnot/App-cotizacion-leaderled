@@ -8,26 +8,25 @@ import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
 import com.leaderled.cotizacionesapp.application.services.toSearchableText
 import com.leaderled.cotizacionesapp.domain.model.Client
 import com.leaderled.cotizacionesapp.domain.model.Quote
-import com.leaderled.cotizacionesapp.domain.services.QuoteCalculator
 import com.leaderled.cotizacionesapp.domain.model.QuoteItem
 import com.leaderled.cotizacionesapp.domain.model.QuoteStatus
 import com.leaderled.cotizacionesapp.domain.model.TaxSettings
 import com.leaderled.cotizacionesapp.domain.services.QuoteConditions
+import com.leaderled.cotizacionesapp.domain.services.tax.TaxPipeline
 import javax.inject.Inject
 
 class CreateQuoteUseCase @Inject constructor(
     private val quoteRepository: QuoteRepository,
     private val resolveOrCreateProduct: ResolveOrCreateProductUseCase,
     private val embeddingProvider: EmbeddingProvider,
-    private val eventBus: EventBus
+    private val eventBus: EventBus,
 ) {
-
     suspend operator fun invoke(
         client: Client,
         items: List<QuoteItem>,
         status: QuoteStatus,
         taxSettings: TaxSettings,
-        conditions: QuoteConditions = QuoteConditions()
+        conditions: QuoteConditions = QuoteConditions(),
     ): Quote {
 
         items.forEach { item ->
@@ -35,7 +34,7 @@ class CreateQuoteUseCase @Inject constructor(
         }
 
         val count = quoteRepository.countAll()
-        val total = QuoteCalculator.calculate(items, taxSettings)
+        val taxResult = TaxPipeline.calculate(items, taxSettings)  //Pipeline
 
         val quote = Quote(
             client = client,
@@ -44,10 +43,10 @@ class CreateQuoteUseCase @Inject constructor(
             status = status,
             taxSettings = taxSettings,
             conditions = conditions,
-            total = total.total
+            total = taxResult.grandTotal,  // grandTotal
         )
 
-        val searchableText = quote.toSearchableText();
+        val searchableText = quote.toSearchableText()
         val embedding = embeddingProvider.embed(searchableText)
         val quoteWithEmbedding = quote.copy(embedding = embedding)
 
@@ -60,9 +59,9 @@ class CreateQuoteUseCase @Inject constructor(
             itemsDescriptions = items.map { item ->
                 ItemDescription(
                     description = item.description,
-                    unitPrice = item.unitPrice
+                    unitPrice = item.unitPrice,
                 )
-            }
+            },
         )
         eventBus.publish(event)
 

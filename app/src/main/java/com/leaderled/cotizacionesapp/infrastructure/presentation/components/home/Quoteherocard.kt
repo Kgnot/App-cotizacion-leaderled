@@ -6,17 +6,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Canvas
+import com.leaderled.cotizacionesapp.domain.model.stats.MonthlyTrend
+import java.text.NumberFormat
+import java.util.Locale
 
 enum class TrendRange(val label: String) {
     WEEK("Semana"),
@@ -26,14 +24,22 @@ enum class TrendRange(val label: String) {
 
 @Composable
 fun QuoteHeroCard(
-    monthlyLabel: String,
-    monthlyTotal: String,
-    trendData: List<Float>,
+    trendData: List<MonthlyTrend>,
     selectedRange: TrendRange,
     onRangeSelected: (TrendRange) -> Unit,
     onNewQuoteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val currencyFormat = remember {
+        NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("CO").build())
+    }
+
+    val currentMonthRevenue = trendData.lastOrNull()?.revenue ?: 0.0
+    val previousMonthRevenue = trendData.dropLast(1).lastOrNull()?.revenue ?: 0.0
+    val growthPercent = if (previousMonthRevenue > 0) {
+        ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue * 100).toInt()
+    } else null
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -46,28 +52,49 @@ fun QuoteHeroCard(
         ) {
             Column {
                 Text(
-                    text = monthlyLabel,
+                    text = "Ingresos cotizados",
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = monthlyTotal,
+                    text = currencyFormat.format(currentMonthRevenue),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Medium,
                 )
+                if (growthPercent != null) {
+                    val isPositive = growthPercent >= 0
+                    Text(
+                        text = "${if (isPositive) "↑" else "↓"} ${kotlin.math.abs(growthPercent)}% vs mes anterior",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isPositive) Color(0xFF1A7A3C) else MaterialTheme.colorScheme.error,
+                    )
+                }
             }
             NewQuoteButton(onClick = onNewQuoteClick)
         }
 
         Spacer(Modifier.height(12.dp))
 
-        AreaTrendChart(
+        RevenueTrendChart(
             data = trendData,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(90.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+
+        // Mini leyenda
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = "Cotizaciones por mes",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         RangeSelectorChips(
             selected = selectedRange,
@@ -76,6 +103,7 @@ fun QuoteHeroCard(
     }
 }
 
+// TODO: EXTRA - cambiar locacion, posiblemente
 @Composable
 fun NewQuoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
@@ -84,56 +112,6 @@ fun NewQuoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text("+ Nueva")
-    }
-}
-
-// Gráfico de línea con relleno degradado. Recibe una lista genérica de valores
-// para poder reutilizarse luego con otras métricas (p.ej. ventas vs cotizado).
-@Composable
-fun AreaTrendChart(
-    data: List<Float>,
-    modifier: Modifier = Modifier,
-    lineColor: Color = MaterialTheme.colorScheme.primary,
-) {
-    if (data.size < 2) return
-
-    Canvas(modifier = modifier) {
-        val maxValue = data.max()
-        val minValue = data.min()
-        val range = (maxValue - minValue).coerceAtLeast(1f)
-        val stepX = size.width / (data.size - 1)
-
-        fun pointFor(index: Int): Offset {
-            val normalized = (data[index] - minValue) / range
-            val y = size.height - (normalized * size.height)
-            return Offset(index * stepX, y)
-        }
-
-        val linePath = Path().apply {
-            moveTo(pointFor(0).x, pointFor(0).y)
-            for (i in 1 until data.size) lineTo(pointFor(i).x, pointFor(i).y)
-        }
-
-        val areaPath = Path().apply {
-            addPath(linePath)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-
-        drawPath(
-            path = areaPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(lineColor.copy(alpha = 0.35f), lineColor.copy(alpha = 0f)),
-            ),
-            style = Fill,
-        )
-
-        drawPath(
-            path = linePath,
-            color = lineColor,
-            style = Stroke(width = 5f),
-        )
     }
 }
 

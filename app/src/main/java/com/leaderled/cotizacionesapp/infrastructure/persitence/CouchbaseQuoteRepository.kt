@@ -12,6 +12,10 @@ import com.couchbase.lite.Collection
 import com.couchbase.lite.Meta
 import com.leaderled.cotizacionesapp.application.port.out.EmbeddingProvider
 import com.leaderled.cotizacionesapp.application.services.CosineSimilarity
+import com.leaderled.cotizacionesapp.domain.model.stats.MonthlyTrend
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import javax.inject.Inject
 
 class CouchbaseQuoteRepository @Inject constructor(
@@ -157,5 +161,52 @@ class CouchbaseQuoteRepository @Inject constructor(
             .sortedByDescending { it.second } // Ordenamos por los más parecidos
             .take(5) // Tomamos el Top 5
             .map { it.first }.toList() // Devolvemos solo la cotización
+    }
+
+    override fun getMonthlyTrend(months: Int): List<MonthlyTrend> {
+        val calendar = Calendar.getInstance()
+
+        // Fecha de inicio: hace N meses, primer día
+        calendar.add(Calendar.MONTH, -months + 1)
+        calendar.set(Calendar.DAY_OF_MONTH, 1)
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startDate = calendar.timeInMillis
+
+        // Traer todas las cotizaciones en el rango
+        val quotesInRange = findAll().filter { it.issuedAt >= startDate }
+
+        // Agrupar por año-mes
+        val grouped = quotesInRange.groupBy { quote ->
+            calendar.timeInMillis = quote.issuedAt
+            "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.MONTH)}"
+        }
+
+        // Construir la lista, incluyendo meses sin cotizaciones
+        val monthFormat = SimpleDateFormat("MMM", Locale("es", "CO"))
+        val result = mutableListOf<MonthlyTrend>()
+
+        calendar.timeInMillis = startDate
+        for (i in 0 until months) {
+            val year = calendar.get(Calendar.YEAR)
+            val month = calendar.get(Calendar.MONTH)
+            val key = "$year-$month"
+            val monthLabel = monthFormat.format(calendar.time).replaceFirstChar { it.uppercase() }
+            val yearMonth = String.format(Locale.US, "%d-%02d", year, month + 1)
+            val quotesInMonth = grouped[key].orEmpty()
+
+            result.add(MonthlyTrend(
+                monthLabel = monthLabel,
+                yearMonth = yearMonth,
+                quoteCount = quotesInMonth.size,
+                revenue = quotesInMonth.sumOf { it.total },
+            ))
+
+            calendar.add(Calendar.MONTH, 1)
+        }
+
+        return result
     }
 }

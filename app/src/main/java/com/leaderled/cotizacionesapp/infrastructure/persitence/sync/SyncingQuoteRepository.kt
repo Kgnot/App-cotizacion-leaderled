@@ -5,6 +5,7 @@ import com.leaderled.cotizacionesapp.application.port.`in`.CloudSyncRepository
 import com.leaderled.cotizacionesapp.application.port.`in`.QuoteRepository
 import com.leaderled.cotizacionesapp.domain.model.Quote
 import com.leaderled.cotizacionesapp.domain.model.map.toMap
+import com.leaderled.cotizacionesapp.domain.model.stats.MonthlyTrend
 import com.leaderled.cotizacionesapp.infrastructure.di.shared.AppScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,4 +41,5 @@ class SyncingQuoteRepository @Inject constructor(
     override fun searchByClient(query: String) = local.searchByClient(query)
     override fun findById(id: String) = local.findById(id)
     override suspend fun searchQuotesSemantic(query: String) = local.searchQuotesSemantic(query)
+    override fun getMonthlyTrend(months: Int): List<MonthlyTrend> = local.getMonthlyTrend(months)
 }

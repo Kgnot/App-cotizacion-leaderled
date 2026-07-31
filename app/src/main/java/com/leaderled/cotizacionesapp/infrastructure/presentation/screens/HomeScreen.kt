@@ -37,7 +37,7 @@ import java.util.Locale
 fun HomeScreen(
     navController: NavHostController,
     viewModel: HomeViewModel = hiltViewModel(),
-    profileViewModel: ProfileViewModel = hiltViewModel()
+    profileViewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val locale = remember { Locale.Builder().setLanguage("es").setRegion("CO").build() }
     val currencyFormat = remember { NumberFormat.getCurrencyInstance(locale) }
@@ -59,8 +59,6 @@ fun HomeScreen(
     var showProfileSheet by remember { mutableStateOf(false) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
-        //
-        // SI ESTÁ CARGANDO, MUESTRA LA RUEDA. SI NO, MUESTRA EL CONTENIDO.
         if (viewModel.isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -83,8 +81,6 @@ fun HomeScreen(
                 Spacer(Modifier.height(20.dp))
 
                 QuoteHeroCard(
-                    monthlyLabel = "Cotizaciones este mes",
-                    monthlyTotal = "${viewModel.trendData.lastOrNull()?.toInt() ?: 0}",
                     trendData = viewModel.trendData,
                     selectedRange = selectedRange,
                     onRangeSelected = { selectedRange = it },
@@ -102,14 +98,16 @@ fun HomeScreen(
                     approvedQuotes = viewModel.approvedQuotes,
                     cancelledQuotes = viewModel.cancelledQuotes,
                     pendingQuotes = viewModel.pendingQuotes,
-                    currencyFormat = currencyFormat
+                    conversionRate = viewModel.conversionRate,
+                    avgQuoteValue = viewModel.avgQuoteValue,
+                    currencyFormat = currencyFormat,
                 )
 
                 Spacer(Modifier.height(14.dp))
 
                 DashboardTopClients(
                     stats = viewModel.stats,
-                    currencyFormat = currencyFormat
+                    currencyFormat = currencyFormat,
                 )
 
                 Spacer(Modifier.height(20.dp))
